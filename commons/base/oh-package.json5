@@ -1,0 +1,9 @@
+{
+  "name": "@ohos/base",
+  "version": "1.0.0",
+  "description": "轻账本公共基础模块",
+  "main": "Index.ets",
+  "author": "吴远轩",
+  "license": "Apache-2.0",
+  "dependencies": {}
+}

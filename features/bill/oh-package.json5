@@ -1,0 +1,11 @@
+{
+  "name": "@ohos/bill",
+  "version": "1.0.0",
+  "description": "轻账本账单功能模块",
+  "main": "Index.ets",
+  "author": "吴远轩",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@ohos/base": "file:../../commons/base"
+  }
+}

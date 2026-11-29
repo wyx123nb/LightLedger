@@ -1,0 +1,9 @@
+{
+  "module": {
+    "name": "exchange",
+    "type": "har",
+    "deviceTypes": [
+      "phone"
+    ]
+  }
+}

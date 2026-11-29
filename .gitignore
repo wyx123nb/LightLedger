@@ -9,4 +9,5 @@
 /.clang-format
 /.clang-tidy
 /.appanalyzer
+BuildProfile.ets
 .DS_Store

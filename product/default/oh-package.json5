@@ -1,0 +1,15 @@
+{
+  "name": "default",
+  "version": "1.0.0",
+  "description": "轻账本入口模块",
+  "main": "",
+  "author": "吴远轩",
+  "license": "",
+  "dependencies": {
+    "@ohos/base": "file:../../commons/base",
+    "@ohos/bill": "file:../../features/bill",
+    "@ohos/statistics": "file:../../features/statistics",
+    "@ohos/exchange": "file:../../features/exchange",
+    "@ohos/mine": "file:../../features/mine"
+  }
+}

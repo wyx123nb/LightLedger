@@ -1,0 +1,20 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "轻账本入口模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "轻账本主界面"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "轻账本"
+    },
+    {
+      "name": "camera_reason",
+      "value": "用于拍摄票据照片并附加到账单"
+    }
+  ]
+}
