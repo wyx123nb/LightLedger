@@ -1,2 +1,13 @@
 export { StyleConstants } from './src/main/ets/constants/StyleConstants';
 export { RouterUrls } from './src/main/ets/constants/RouterUrls';
+export { BillConstants } from './src/main/ets/constants/BillConstants';
+export { EventConstants } from './src/main/ets/constants/EventConstants';
+export { BillData } from './src/main/ets/model/BillData';
+export { CategoryData } from './src/main/ets/model/CategoryData';
+export { CategoryModel } from './src/main/ets/model/CategoryModel';
+export { MonthSummary, DaySection, CategoryShare, DayTotal } from './src/main/ets/model/StatData';
+export { BillEditParams, BillDetailParams, ConvertResult } from './src/main/ets/model/RouterParams';
+export { HttpResult } from './src/main/ets/model/HttpResult';
+export { DateUtil } from './src/main/ets/utils/DateUtil';
+export { MoneyUtil } from './src/main/ets/utils/MoneyUtil';
+export { BillStatUtil } from './src/main/ets/utils/BillStatUtil';
