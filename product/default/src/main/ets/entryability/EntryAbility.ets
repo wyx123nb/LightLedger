@@ -1,45 +1,73 @@
 import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
-import { hilog } from '@kit.PerformanceAnalysisKit';
 import { window } from '@kit.ArkUI';
-import { RouterUrls } from '@ohos/base';
-
-const DOMAIN = 0x0000;
+import { BusinessError } from '@kit.BasicServicesKit';
+import { BillTable, CommonConstants, Logger, PreferencesUtil, RouterUrls } from '@ohos/base';
 
 export default class EntryAbility extends UIAbility {
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     try {
       this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT);
     } catch (err) {
-      hilog.error(DOMAIN, 'EntryAbility', 'Failed to set colorMode. Cause: %{public}s', JSON.stringify(err));
+      EntryAbility.logFailure('设置浅色模式', err as BusinessError);
     }
-    hilog.info(DOMAIN, 'EntryAbility', '%{public}s', 'Ability onCreate');
+    Logger.info('EntryAbility onCreate');
   }
 
   onDestroy(): void {
-    hilog.info(DOMAIN, 'EntryAbility', '%{public}s', 'Ability onDestroy');
+    Logger.info('EntryAbility onDestroy');
   }
 
   onWindowStageCreate(windowStage: window.WindowStage): void {
-    hilog.info(DOMAIN, 'EntryAbility', '%{public}s', 'Ability onWindowStageCreate');
-
-    windowStage.loadContent(RouterUrls.INDEX_PAGE, (err) => {
-      if (err.code) {
-        hilog.error(DOMAIN, 'EntryAbility', 'Failed to load the content. Cause: %{public}s', JSON.stringify(err));
-        return;
-      }
-      hilog.info(DOMAIN, 'EntryAbility', 'Succeeded in loading the content.');
-    });
+    Logger.info('EntryAbility onWindowStageCreate');
+    this.startUp(windowStage);
   }
 
   onWindowStageDestroy(): void {
-    hilog.info(DOMAIN, 'EntryAbility', '%{public}s', 'Ability onWindowStageDestroy');
+    Logger.info('EntryAbility onWindowStageDestroy');
   }
 
   onForeground(): void {
-    hilog.info(DOMAIN, 'EntryAbility', '%{public}s', 'Ability onForeground');
+    Logger.info('EntryAbility onForeground');
   }
 
   onBackground(): void {
-    hilog.info(DOMAIN, 'EntryAbility', '%{public}s', 'Ability onBackground');
+    Logger.info('EntryAbility onBackground');
+  }
+
+  // 数据库或首选项初始化失败时仍尝试加载首页。
+  private async startUp(windowStage: window.WindowStage): Promise<void> {
+    try {
+      await BillTable.init(this.context);
+    } catch (err) {
+      EntryAbility.logFailure('初始化数据库', err as BusinessError);
+    }
+    let hideAmount: boolean = false;
+    try {
+      await PreferencesUtil.init(this.context);
+      hideAmount = await PreferencesUtil.getBoolean(CommonConstants.KEY_HIDE_AMOUNT, false);
+    } catch (err) {
+      EntryAbility.logFailure('初始化首选项', err as BusinessError);
+    }
+    // 模拟网络异常只在本次运行中生效。
+    AppStorage.setOrCreate('hideAmount', hideAmount);
+    AppStorage.setOrCreate('simulateNetError', false);
+    AppStorage.setOrCreate('statusBarHeight', 0);
+    AppStorage.setOrCreate('navBarHeight', 0);
+    Logger.info(`全局状态已写入：hideAmount=${hideAmount}`);
+    try {
+      windowStage.loadContent(RouterUrls.INDEX_PAGE, (err: BusinessError): void => {
+        if (err.code) {
+          EntryAbility.logFailure('加载首页', err);
+          return;
+        }
+        Logger.info('首页加载完成');
+      });
+    } catch (err) {
+      EntryAbility.logFailure('加载首页', err as BusinessError);
+    }
+  }
+
+  private static logFailure(action: string, err: BusinessError): void {
+    Logger.error(`${action}失败：code=${err.code}，message=${err.message}`);
   }
 }
