@@ -1,16 +1,51 @@
-import { StyleConstants } from '@ohos/base';
+import { DateUtil, EmptyView, Logger, MonthSwitcher, SegmentTabs, StyleConstants, TitleBar } from '@ohos/base';
 
 @Component
 export struct StatisticsView {
+  @State yearMonth: string = DateUtil.currentYearMonth();
+  // 0 表示支出，1 表示收入。
+  @State typeIndex: number = 0;
+
+  aboutToAppear(): void {
+    Logger.info('StatisticsView aboutToAppear');
+  }
+
   build() {
     Column() {
-      Text('统计')
-        .fontSize(StyleConstants.FONT_TITLE)
-        .fontColor(StyleConstants.COLOR_BRAND)
+      TitleBar({ title: '统计', showBack: false })
+      Column() {
+        MonthSwitcher({
+          yearMonth: this.yearMonth,
+          onMonthChange: (yearMonth: string): void => {
+            Logger.info(`StatisticsView 切换月份：${yearMonth}`);
+          }
+        })
+        SegmentTabs({
+          labels: ['支出', '收入'],
+          selectedIndex: this.typeIndex,
+          onSelect: (index: number): void => {
+            Logger.info(`StatisticsView 切换分段：${index}`);
+          }
+        })
+          .margin({ top: 8 })
+      }
+      .width('100%')
+      .padding({
+        left: StyleConstants.PAGE_PADDING,
+        right: StyleConstants.PAGE_PADDING,
+        top: 8,
+        bottom: 12
+      })
+      .backgroundColor(StyleConstants.COLOR_CARD)
+
+      Column() {
+        EmptyView()
+      }
+      .layoutWeight(1)
+      .justifyContent(FlexAlign.Center)
     }
     .width('100%')
     .height('100%')
-    .justifyContent(FlexAlign.Center)
     .backgroundColor(StyleConstants.COLOR_BG)
   }
 }

@@ -1,16 +1,22 @@
-import { StyleConstants } from '@ohos/base';
+import { EmptyView, Logger, StyleConstants, TitleBar } from '@ohos/base';
 
 @Component
 export struct MineView {
+  aboutToAppear(): void {
+    Logger.info('MineView aboutToAppear');
+  }
+
   build() {
     Column() {
-      Text('我的')
-        .fontSize(StyleConstants.FONT_TITLE)
-        .fontColor(StyleConstants.COLOR_BRAND)
+      TitleBar({ title: '我的', showBack: false })
+      Column() {
+        EmptyView()
+      }
+      .layoutWeight(1)
+      .justifyContent(FlexAlign.Center)
     }
     .width('100%')
     .height('100%')
-    .justifyContent(FlexAlign.Center)
     .backgroundColor(StyleConstants.COLOR_BG)
   }
 }
