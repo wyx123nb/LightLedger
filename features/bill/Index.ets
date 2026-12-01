@@ -1,1 +1,2 @@
 export { BillHomeView } from './src/main/ets/view/BillHomeView';
+export { BillEditView } from './src/main/ets/view/BillEditView';
