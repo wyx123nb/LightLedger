@@ -4,6 +4,7 @@ import { BillConstants, BillData, CategoryData, CategoryModel, MoneyUtil, StyleC
 @Component
 export struct BillListItem {
   bill: BillData = new BillData();
+  onItemClick: (bill: BillData) => void = () => {};
   @StorageLink('hideAmount') hideAmount: boolean = false;
   private category: CategoryData = new CategoryData();
 
@@ -47,5 +48,8 @@ export struct BillListItem {
     .width('100%')
     .height(64)
     .padding({ left: StyleConstants.PAGE_PADDING, right: StyleConstants.PAGE_PADDING })
+    .onClick(() => {
+      this.onItemClick(this.bill);
+    })
   }
 }

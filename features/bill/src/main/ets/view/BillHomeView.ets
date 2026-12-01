@@ -1,6 +1,7 @@
 import { BusinessError, Callback, emitter } from '@kit.BasicServicesKit';
 import {
   BillData,
+  BillDetailParams,
   BillEditParams,
   BillStatUtil,
   DateUtil,
@@ -114,6 +115,16 @@ export struct BillHomeView {
     }
   }
 
+  private async openDetailPage(bill: BillData): Promise<void> {
+    const params: BillDetailParams = { billId: bill.id };
+    try {
+      await this.getUIContext().getRouter().pushUrl({ url: RouterUrls.BILL_DETAIL_PAGE, params: params });
+    } catch (err) {
+      const e: BusinessError = err as BusinessError;
+      Logger.error(`打开账单详情页失败：code=${e.code}，message=${e.message}`);
+    }
+  }
+
   @Builder
   SummaryCard() {
     Column() {
@@ -214,13 +225,18 @@ export struct BillHomeView {
           .layoutWeight(1)
           .justifyContent(FlexAlign.Center)
         } else {
-          // 分组和账单行都按内容生成键，账单变化后重建相应组件。
+          // 分组和账单行都按内容生成键，编辑账单后重建相应组件。
           List({ space: 12 }) {
             ForEach(this.sections, (section: DaySection) => {
               ListItemGroup({ header: this.DayHeader(section) }) {
                 ForEach(section.bills, (bill: BillData) => {
                   ListItem() {
-                    BillListItem({ bill: bill })
+                    BillListItem({
+                      bill: bill,
+                      onItemClick: (item: BillData): void => {
+                        this.openDetailPage(item);
+                      }
+                    })
                   }
                 }, (bill: BillData) => JSON.stringify(bill))
               }
