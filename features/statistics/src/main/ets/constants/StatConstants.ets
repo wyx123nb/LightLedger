@@ -10,6 +10,4 @@ export class StatConstants {
   // 每月 1 日单独标注，其余标注日期为步长的整数倍。
   static readonly X_LABEL_STEP: number = 5;
   static readonly EMPTY_TEXT: string = '本月暂无数据';
-  // 环形图最多显示 9 段，为“其余分类”留出一段。
-  static readonly MAX_SHARES: number = 8;
 }

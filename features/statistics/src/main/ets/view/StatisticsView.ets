@@ -80,7 +80,7 @@ export struct StatisticsView {
     if (seq !== this.loadSeq) {
       return;
     }
-    const shares: CategoryShare[] = BillStatUtil.categoryShares(bills, type, StatConstants.MAX_SHARES);
+    const shares: CategoryShare[] = BillStatUtil.categoryShares(bills, type, BillConstants.SHARE_MAX_COUNT);
     const values: number[] = [];
     let total: number = 0;
     for (let i = 0; i < shares.length; i++) {
