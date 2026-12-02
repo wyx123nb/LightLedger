@@ -110,12 +110,16 @@ export class BillStatUtil {
     return totals;
   }
 
-  // 预算使用率四舍五入为整数，最高为 100%。未设置预算时返回 0。
+  // 未设置预算时返回 0，用完或超支时返回 100。
+  // 向下取整，避免把 99.5% 显示成已用完。
   static budgetPercent(expenseFen: number, budgetFen: number): number {
     if (budgetFen <= 0) {
       return 0;
     }
-    return Math.min(100, Math.round(expenseFen * 100 / budgetFen));
+    if (expenseFen >= budgetFen) {
+      return 100;
+    }
+    return Math.floor(expenseFen * 100 / budgetFen);
   }
 
   static isOverBudget(expenseFen: number, budgetFen: number): boolean {

@@ -64,28 +64,38 @@ export struct BillHomeView {
   @State yearMonth: string = DateUtil.currentYearMonth();
   @State summary: MonthSummary = new MonthSummary();
   @State sections: DaySection[] = [];
+  // 预算以分为单位，0 表示未设置。
+  @State budgetFen: number = 0;
   @State isLoading: boolean = true;
   @StorageLink('hideAmount') hideAmount: boolean = false;
   // 背景延伸到状态栏下方，内容用上内边距避开状态栏。
   @StorageLink('statusBarHeight') statusBarHeight: number = 0;
   private viewModel: BillViewModel = new BillViewModel();
-  // 只采用最近一次账单查询的结果。
+  // 账单和预算独立加载，各自只采用最后一次请求的结果。
   private loadSeq: number = 0;
+  private budgetSeq: number = 0;
   // 切换页签时视图会保留，账单变化后通过事件刷新。
   private billChangedCallback: Callback<emitter.EventData> = (): void => {
     this.loadData();
+  };
+  private budgetChangedCallback: Callback<emitter.EventData> = (): void => {
+    this.loadBudget();
   };
 
   aboutToAppear(): void {
     Logger.info('BillHomeView aboutToAppear');
     EventUtil.on(EventConstants.BILL_CHANGED, this.billChangedCallback);
+    EventUtil.on(EventConstants.BUDGET_CHANGED, this.budgetChangedCallback);
     this.loadData();
+    this.loadBudget();
   }
 
   aboutToDisappear(): void {
     EventUtil.off(EventConstants.BILL_CHANGED, this.billChangedCallback);
+    EventUtil.off(EventConstants.BUDGET_CHANGED, this.budgetChangedCallback);
     // 让未完成的请求失效，避免回写已销毁的视图。
     this.loadSeq++;
+    this.budgetSeq++;
   }
 
   private async loadData(): Promise<void> {
@@ -103,6 +113,32 @@ export struct BillHomeView {
     this.summary = BillStatUtil.summarize(bills);
     this.sections = BillStatUtil.groupByDay(bills);
     this.isLoading = false;
+  }
+
+  private async loadBudget(): Promise<void> {
+    const seq: number = ++this.budgetSeq;
+    let budget: number = 0;
+    try {
+      budget = await this.viewModel.loadBudget();
+    } catch (err) {
+      const e: BusinessError = err as BusinessError;
+      Logger.error(`读取预算失败：code=${e.code}，message=${e.message}`);
+    }
+    if (seq !== this.budgetSeq) {
+      return;
+    }
+    this.budgetFen = budget;
+  }
+
+  private isOverBudget(): boolean {
+    return BillStatUtil.isOverBudget(this.summary.expense, this.budgetFen);
+  }
+
+  private budgetStatusText(): string {
+    if (this.isOverBudget()) {
+      return `已超支 ${MoneyUtil.mask(MoneyUtil.format(this.summary.expense - this.budgetFen), this.hideAmount)}`;
+    }
+    return `已用 ${BillStatUtil.budgetPercent(this.summary.expense, this.budgetFen)}%`;
   }
 
   private async openEditPage(): Promise<void> {
@@ -172,10 +208,41 @@ export struct BillHomeView {
       Divider()
         .color(StyleConstants.COLOR_DIVIDER)
         .margin({ top: 12 })
-      Text('未设置预算')
-        .fontSize(StyleConstants.FONT_SMALL)
-        .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
+      if (this.budgetFen > 0) {
+        // 预算使用情况按当前查看月份的支出计算。
+        Row() {
+          Text(`预算 ${MoneyUtil.mask(MoneyUtil.format(this.budgetFen), this.hideAmount)}`)
+            .id('home_budget_text')
+            .fontSize(StyleConstants.FONT_SMALL)
+            .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
+          Text(this.budgetStatusText())
+            .id('home_budget_status_text')
+            .maxFontSize(StyleConstants.FONT_SMALL)
+            .minFontSize(9)
+            .maxLines(1)
+            .fontColor(this.isOverBudget() ? StyleConstants.COLOR_EXPENSE : StyleConstants.COLOR_TEXT_SECONDARY)
+            .textAlign(TextAlign.End)
+            .layoutWeight(1)
+            .margin({ left: 12 })
+        }
+        .width('100%')
         .margin({ top: 12 })
+
+        Progress({
+          value: BillStatUtil.budgetPercent(this.summary.expense, this.budgetFen),
+          total: 100,
+          type: ProgressType.Linear
+        })
+          .id('home_budget_progress')
+          .color(this.isOverBudget() ? StyleConstants.COLOR_EXPENSE : StyleConstants.COLOR_BRAND)
+          .width('100%')
+          .margin({ top: 8 })
+      } else {
+        Text('未设置预算')
+          .fontSize(StyleConstants.FONT_SMALL)
+          .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
+          .margin({ top: 12 })
+      }
     }
     .alignItems(HorizontalAlign.Start)
     .padding(StyleConstants.PAGE_PADDING)

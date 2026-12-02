@@ -1,10 +1,23 @@
 import { common } from '@kit.AbilityKit';
-import { BillData, BillTable, EventConstants, EventUtil, FileUtil } from '@ohos/base';
+import {
+  BillData,
+  BillTable,
+  CommonConstants,
+  EventConstants,
+  EventUtil,
+  FileUtil,
+  PreferencesUtil
+} from '@ohos/base';
 
 export class BillViewModel {
   // 按 YYYY-MM 查询，日期和同日账单的 id 均按降序排列。查询失败返回空列表。
   async loadMonth(yearMonth: string): Promise<BillData[]> {
     return BillTable.queryByMonth(yearMonth);
+  }
+
+  // 预算以分为单位，未设置或读取失败时返回 0。
+  async loadBudget(): Promise<number> {
+    return PreferencesUtil.getNumber(CommonConstants.KEY_MONTHLY_BUDGET, 0);
   }
 
   // 账单不存在或查询失败时返回 null。
