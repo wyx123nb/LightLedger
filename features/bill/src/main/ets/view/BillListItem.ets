@@ -4,12 +4,21 @@ import { BillConstants, BillData, CategoryData, CategoryModel, MoneyUtil, StyleC
 @Component
 export struct BillListItem {
   bill: BillData = new BillData();
+  // 搜索结果不按天分组，需在每行显示日期。
+  showDate: boolean = false;
   onItemClick: (bill: BillData) => void = () => {};
   @StorageLink('hideAmount') hideAmount: boolean = false;
   private category: CategoryData = new CategoryData();
 
   aboutToAppear(): void {
     this.category = CategoryModel.findById(this.bill.categoryId);
+  }
+
+  private subText(): string {
+    if (!this.showDate) {
+      return this.bill.note;
+    }
+    return this.bill.note.length > 0 ? `${this.bill.billDate} · ${this.bill.note}` : this.bill.billDate;
   }
 
   build() {
@@ -26,12 +35,14 @@ export struct BillListItem {
         Text(this.category.name)
           .fontSize(StyleConstants.FONT_BODY)
           .fontColor(StyleConstants.COLOR_TEXT)
-        if (this.bill.note.length > 0) {
-          Text(this.bill.note)
+        if (this.subText().length > 0) {
+          // 允许在单词中间截断，避免长串字母被整段省略。
+          Text(this.subText())
             .fontSize(StyleConstants.FONT_SMALL)
             .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .wordBreak(WordBreak.BREAK_ALL)
             .margin({ top: 2 })
         }
       }

@@ -4,12 +4,14 @@ import {
   BillConstants,
   BillData,
   BillEditParams,
+  CategoryData,
   CategoryModel,
   CommonConfirmDialog,
   DateUtil,
   EmptyView,
   EventConstants,
   EventUtil,
+  FileUtil,
   LoadingView,
   Logger,
   MoneyUtil,
@@ -18,12 +20,20 @@ import {
   TitleBar
 } from '@ohos/base';
 import { BillViewModel } from '../viewmodel/BillViewModel';
+import { ReceiptViewModel } from '../viewmodel/ReceiptViewModel';
+
+class InfoRowData {
+  label: string = '';
+  value: string = '';
+}
 
 @Component
 export struct BillDetailView {
   billId: number = -1;
   // 首次加载、账单不存在或读取失败时均为 null。
   @State bill: BillData | null = null;
+  @State category: CategoryData = new CategoryData();
+  @State imageSrc: string = '';
   @State isLoading: boolean = true;
   @StorageLink('navBarHeight') navBarHeight: number = 0;
   @StorageLink('hideAmount') hideAmount: boolean = false;
@@ -31,7 +41,9 @@ export struct BillDetailView {
   private deleting: boolean = false;
   // 用户已离开时，删除完成后不能再次返回，否则会退出上一页。
   private disappeared: boolean = false;
+  private savingToGallery: boolean = false;
   private viewModel: BillViewModel = new BillViewModel();
+  private receiptViewModel: ReceiptViewModel = new ReceiptViewModel();
   private deleteDialogController: CustomDialogController = new CustomDialogController({
     builder: CommonConfirmDialog({
       title: '删除账单',
@@ -77,6 +89,16 @@ export struct BillDetailView {
     if (this.deleting || this.disappeared) {
       // 本页删除也会触发刷新，忽略结果以免返回前闪现“账单不存在”。
       return;
+    }
+    if (bill !== null) {
+      this.category = CategoryModel.findById(bill.categoryId);
+      const context: common.Context | undefined = this.getUIContext().getHostContext();
+      if (context === undefined) {
+        Logger.error('没有取到应用上下文，票据图片无法显示');
+        this.imageSrc = '';
+      } else {
+        this.imageSrc = FileUtil.toImageSrc(context, bill.imagePath);
+      }
     }
     this.bill = bill;
     this.isLoading = false;
@@ -124,6 +146,56 @@ export struct BillDetailView {
     }
   }
 
+  // SaveButton 的授权有效期短，创建相册文件前只做同步检查。
+  private async saveToGallery(result: SaveButtonOnClickResult, error?: BusinessError<void>): Promise<void> {
+    if (result !== SaveButtonOnClickResult.SUCCESS) {
+      // 用户拒绝授权或安全控件被遮挡都可能导致授权失败。
+      const reason: string = error === undefined ? '' : `，code=${error.code}，message=${error.message}`;
+      Logger.warn(`保存到相册没有得到授权：result=${result}${reason}`);
+      this.showToast('未获得保存授权');
+      return;
+    }
+    const bill: BillData | null = this.bill;
+    if (this.savingToGallery || this.deleting || bill === null || bill.imagePath.length === 0) {
+      return;
+    }
+    this.savingToGallery = true;
+    let saved: boolean = false;
+    try {
+      const context: common.Context | undefined = this.getUIContext().getHostContext();
+      if (context === undefined) {
+        Logger.error('保存到相册失败：没有取到应用上下文');
+      } else {
+        saved = await this.receiptViewModel.saveToGallery(context, bill.imagePath);
+      }
+    } catch (err) {
+      const e: BusinessError = err as BusinessError;
+      Logger.error(`保存到相册失败：code=${e.code}，message=${e.message}`);
+    } finally {
+      this.savingToGallery = false;
+    }
+    this.showToast(saved ? '已保存到相册' : '保存失败');
+  }
+
+  // 用对象字面量传参，让账单修改后的内容能在这一行刷新。
+  @Builder
+  InfoRow(row: InfoRowData) {
+    Row() {
+      Text(row.label)
+        .fontSize(StyleConstants.FONT_BODY)
+        .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
+      Text(row.value)
+        .fontSize(StyleConstants.FONT_BODY)
+        .fontColor(StyleConstants.COLOR_TEXT)
+        .textAlign(TextAlign.End)
+        .layoutWeight(1)
+        .margin({ left: 12 })
+    }
+    .width('100%')
+    .constraintSize({ minHeight: 56 })
+    .padding({ top: 8, bottom: 8 })
+  }
+
   build() {
     Column() {
       if (this.bill !== null) {
@@ -140,14 +212,14 @@ export struct BillDetailView {
         Scroll() {
           Column({ space: 12 }) {
             Column() {
-              Text(CategoryModel.findById(this.bill.categoryId).icon)
+              Text(this.category.icon)
                 .fontSize(28)
                 .textAlign(TextAlign.Center)
                 .width(56)
                 .height(56)
                 .borderRadius(28)
                 .backgroundColor(StyleConstants.COLOR_BRAND_LIGHT)
-              Text(CategoryModel.findById(this.bill.categoryId).name)
+              Text(this.category.name)
                 .fontSize(StyleConstants.FONT_BODY)
                 .fontColor(StyleConstants.COLOR_TEXT)
                 .margin({ top: 12 })
@@ -165,57 +237,40 @@ export struct BillDetailView {
             .backgroundColor(StyleConstants.COLOR_CARD)
 
             Column() {
-              Row() {
-                Text('日期')
-                  .fontSize(StyleConstants.FONT_BODY)
-                  .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
-                Text(`${this.bill.billDate} ${DateUtil.weekdayName(this.bill.billDate)}`)
-                  .fontSize(StyleConstants.FONT_BODY)
-                  .fontColor(StyleConstants.COLOR_TEXT)
-                  .textAlign(TextAlign.End)
-                  .layoutWeight(1)
-                  .margin({ left: 12 })
-              }
-              .width('100%')
-              .constraintSize({ minHeight: 56 })
-
+              this.InfoRow({
+                label: '日期',
+                value: `${this.bill.billDate} ${DateUtil.weekdayName(this.bill.billDate)}`
+              })
               Divider()
                 .color(StyleConstants.COLOR_DIVIDER)
-              Row() {
-                Text('备注')
-                  .fontSize(StyleConstants.FONT_BODY)
-                  .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
-                Text(this.bill.note.length > 0 ? this.bill.note : '无')
-                  .fontSize(StyleConstants.FONT_BODY)
-                  .fontColor(StyleConstants.COLOR_TEXT)
-                  .textAlign(TextAlign.End)
-                  .layoutWeight(1)
-                  .margin({ left: 12 })
-              }
-              .width('100%')
-              .constraintSize({ minHeight: 56 })
-              .padding({ top: 8, bottom: 8 })
-
+              this.InfoRow({ label: '备注', value: this.bill.note.length > 0 ? this.bill.note : '无' })
               Divider()
                 .color(StyleConstants.COLOR_DIVIDER)
-              Row() {
-                Text('记录时间')
-                  .fontSize(StyleConstants.FONT_BODY)
-                  .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
-                Text(DateUtil.formatDateTime(this.bill.createTime))
-                  .fontSize(StyleConstants.FONT_BODY)
-                  .fontColor(StyleConstants.COLOR_TEXT)
-                  .textAlign(TextAlign.End)
-                  .layoutWeight(1)
-                  .margin({ left: 12 })
-              }
-              .width('100%')
-              .constraintSize({ minHeight: 56 })
+              this.InfoRow({ label: '记录时间', value: DateUtil.formatFullDateTime(this.bill.createTime) })
             }
             .width('100%')
             .padding({ left: StyleConstants.PAGE_PADDING, right: StyleConstants.PAGE_PADDING })
             .borderRadius(StyleConstants.CARD_RADIUS)
             .backgroundColor(StyleConstants.COLOR_CARD)
+
+            if (this.imageSrc.length > 0) {
+              Column() {
+                Text('票据')
+                  .fontSize(StyleConstants.FONT_SMALL)
+                  .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
+                  .margin({ bottom: 12 })
+                Image(this.imageSrc)
+                  .id('detail_receipt_image')
+                  .width('100%')
+                  .objectFit(ImageFit.Contain)
+                  .borderRadius(8)
+              }
+              .width('100%')
+              .alignItems(HorizontalAlign.Start)
+              .padding(StyleConstants.PAGE_PADDING)
+              .borderRadius(StyleConstants.CARD_RADIUS)
+              .backgroundColor(StyleConstants.COLOR_CARD)
+            }
           }
           .width('100%')
           .padding(StyleConstants.PAGE_PADDING)
@@ -237,6 +292,21 @@ export struct BillDetailView {
                 this.deleteDialogController.open();
               }
             })
+          // SaveButton 的图标和文字由系统提供，按钮间距由外层 Row 设置。
+          if (this.imageSrc.length > 0) {
+            Row() {
+              SaveButton({
+                icon: SaveIconStyle.FULL_FILLED,
+                text: SaveDescription.SAVE_TO_GALLERY,
+                buttonType: ButtonType.Capsule
+              })
+                .id('detail_save_gallery_btn')
+                .onClick((event: ClickEvent, result: SaveButtonOnClickResult, error?: BusinessError<void>) => {
+                  this.saveToGallery(result, error);
+                })
+            }
+            .margin({ left: 12 })
+          }
         }
         .width('100%')
         .padding({

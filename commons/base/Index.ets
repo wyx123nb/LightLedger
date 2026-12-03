@@ -15,6 +15,7 @@ export { BillStatUtil } from './src/main/ets/utils/BillStatUtil';
 export { BillTable } from './src/main/ets/database/tables/BillTable';
 export { PreferencesUtil } from './src/main/ets/utils/PreferencesUtil';
 export { FileUtil } from './src/main/ets/utils/FileUtil';
+export { PermissionUtil } from './src/main/ets/utils/PermissionUtil';
 export { EventUtil } from './src/main/ets/utils/EventUtil';
 export { Logger } from './src/main/ets/utils/Logger';
 export { TitleBar } from './src/main/ets/view/TitleBar';

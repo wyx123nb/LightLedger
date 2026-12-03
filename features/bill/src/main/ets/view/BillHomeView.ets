@@ -161,6 +161,15 @@ export struct BillHomeView {
     }
   }
 
+  private async openSearchPage(): Promise<void> {
+    try {
+      await this.getUIContext().getRouter().pushUrl({ url: RouterUrls.SEARCH_PAGE });
+    } catch (err) {
+      const e: BusinessError = err as BusinessError;
+      Logger.error(`打开搜索页失败：code=${e.code}，message=${e.message}`);
+    }
+  }
+
   @Builder
   SummaryCard() {
     Column() {
@@ -267,6 +276,19 @@ export struct BillHomeView {
               onMonthChange: (): void => {
                 this.loadData();
               }
+            })
+            Blank()
+            Button({ type: ButtonType.Circle }) {
+              SymbolGlyph($r('sys.symbol.magnifyingglass'))
+                .fontSize(24)
+                .fontColor([Color.White])
+            }
+            .id('home_search_btn')
+            .width(40)
+            .height(40)
+            .backgroundColor(Color.Transparent)
+            .onClick(() => {
+              this.openSearchPage();
             })
           }
           .width('100%')

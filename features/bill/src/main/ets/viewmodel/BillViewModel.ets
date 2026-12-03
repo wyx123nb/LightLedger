@@ -25,6 +25,11 @@ export class BillViewModel {
     return BillTable.queryById(billId);
   }
 
+  // 跨月搜索，最多返回最近 SEARCH_LIMIT 条。关键字和类型的筛选规则见 BillTable.search。
+  async search(keyword: string, type: number): Promise<BillData[]> {
+    return BillTable.search(keyword, type);
+  }
+
   // 负 id 表示新增。保存成功后通知订阅者并返回账单 id，失败返回 -1。
   async saveBill(bill: BillData): Promise<number> {
     let billId: number = -1;

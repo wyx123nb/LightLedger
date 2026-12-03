@@ -68,4 +68,10 @@ export class DateUtil {
     return DateUtil.pad2(date.getMonth() + 1) + '-' + DateUtil.pad2(date.getDate()) + ' ' +
       DateUtil.pad2(date.getHours()) + ':' + DateUtil.pad2(date.getMinutes());
   }
+
+  // 毫秒时间戳 -> 'YYYY-MM-DD HH:mm'
+  static formatFullDateTime(ms: number): string {
+    const date: Date = new Date(ms);
+    return DateUtil.formatDate(date) + ' ' + DateUtil.pad2(date.getHours()) + ':' + DateUtil.pad2(date.getMinutes());
+  }
 }
