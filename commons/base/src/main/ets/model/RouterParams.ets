@@ -1,4 +1,4 @@
-// BillEditParams 用于记账，ConvertResult 用于返回换算结果。
+// 编辑页首次进入时读取 BillEditParams，换算页回填金额时传回 ConvertResult。
 
 // billId 为 -1 时新建账单
 export class BillEditParams {

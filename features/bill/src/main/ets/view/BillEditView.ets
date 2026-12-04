@@ -11,6 +11,7 @@ import {
   Logger,
   MoneyUtil,
   PermissionUtil,
+  RouterUrls,
   SegmentTabs,
   StyleConstants,
   TitleBar
@@ -259,6 +260,19 @@ export struct BillEditView {
     }
   }
 
+  // 保存成功后会自动返回，此时打开换算页会打乱返回顺序。
+  private async openConvertPage(): Promise<void> {
+    if (this.isSaving || this.saved) {
+      return;
+    }
+    try {
+      await this.getUIContext().getRouter().pushUrl({ url: RouterUrls.CURRENCY_CONVERT_PAGE });
+    } catch (err) {
+      const e: BusinessError = err as BusinessError;
+      Logger.error(`打开外币换算页失败：code=${e.code}，message=${e.message}`);
+    }
+  }
+
   private async save(): Promise<void> {
     if (this.isSaving || this.saved || this.isLoading || this.pickingReceipt) {
       return;
@@ -353,6 +367,16 @@ export struct BillEditView {
                   .layoutWeight(1)
                   .onChange((value: string) => {
                     this.amountText = value;
+                  })
+                Button('外币换算', { type: ButtonType.Capsule })
+                  .id('edit_convert_btn')
+                  .height(36)
+                  .margin({ left: 8 })
+                  .fontSize(StyleConstants.FONT_SMALL)
+                  .fontColor(StyleConstants.COLOR_BRAND)
+                  .backgroundColor(StyleConstants.COLOR_BRAND_LIGHT)
+                  .onClick(() => {
+                    this.openConvertPage();
                   })
               }
               .width('100%')

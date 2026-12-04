@@ -40,7 +40,8 @@ export class MineViewModel {
     if (await this.isSampleImported()) {
       return 0;
     }
-    // 先写导入标记，避免账单写入后应用意外退出，重启时重复导入。
+    // 先写标记，避免应用在写完账单后意外退出，重启后又导入同一批账单。
+    // 若写完标记但还没写入账单就退出，需清空数据后才能再次导入。
     const marked: boolean = await PreferencesUtil.putBoolean(CommonConstants.KEY_SAMPLE_IMPORTED, true);
     if (!marked) {
       return -1;
@@ -77,5 +78,14 @@ export class MineViewModel {
   // 查询失败时也返回 0
   async countBills(): Promise<number> {
     return BillTable.count();
+  }
+
+  // 没有缓存时也视为清除成功
+  async clearRateCache(): Promise<boolean> {
+    const cleared: boolean = await PreferencesUtil.delete(CommonConstants.KEY_RATE_CACHE);
+    if (cleared) {
+      EventUtil.emit(EventConstants.RATE_CACHE_CLEARED);
+    }
+    return cleared;
   }
 }

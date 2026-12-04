@@ -2,6 +2,7 @@ import { common } from '@kit.AbilityKit';
 import { BusinessError, Callback, emitter } from '@kit.BasicServicesKit';
 import {
   CommonConfirmDialog,
+  CommonConstants,
   EventConstants,
   EventUtil,
   Logger,
@@ -12,18 +13,39 @@ import {
 import { MineViewModel } from '../viewmodel/MineViewModel';
 import { BudgetDialog } from './BudgetDialog';
 
+class ActionRowData {
+  label: string = '';
+  rowId: string = '';
+  value: string = '';
+  valueId: string = '';
+  danger: boolean = false;
+  action: () => void = () => {};
+}
+
+class ToggleRowData {
+  label: string = '';
+  hint: string = '';
+  toggleId: string = '';
+  isOn: boolean = false;
+  onChange: (isOn: boolean) => void = () => {};
+}
+
 @Component
 export struct MineView {
   // 预算以分为单位，0 表示未设置
   @State budgetFen: number = 0;
   @State billCount: number = 0;
-  // 保存预算、导入和清空数据期间，这三项操作互斥。
+  // 保存预算、导入、清空和清除缓存共用此标记，执行期间互斥。
   @State isWorking: boolean = false;
   @State budgetText: string = '';
   @StorageLink('hideAmount') hideAmount: boolean = false;
+  // 模拟网络异常只在本次运行中生效。
+  @StorageLink('simulateNetError') simulateNetError: boolean = false;
   private viewModel: MineViewModel = new MineViewModel();
   // 只采用最近一次查询的结果，避免旧数据覆盖新笔数。
   private countSeq: number = 0;
+  // 查询导入标记期间忽略连点，避免重复弹窗。
+  private askingImport: boolean = false;
   private budgetDialogController: CustomDialogController = new CustomDialogController({
     builder: BudgetDialog({
       budgetText: this.budgetText,
@@ -137,11 +159,12 @@ export struct MineView {
     this.showToast(fen > 0 ? '预算已保存' : '已清除预算');
   }
 
-  // 先更新全局开关，再保存设置并通知订阅者。
+  // 先更新全局开关，写入失败时回滚。统计页按最终状态重画趋势图。
   private async changeHideAmount(value: boolean): Promise<void> {
     if (value === this.hideAmount) {
       return;
     }
+    const previous: boolean = this.hideAmount;
     this.hideAmount = value;
     let saved: boolean = false;
     try {
@@ -150,23 +173,37 @@ export struct MineView {
       const e: BusinessError = err as BusinessError;
       Logger.error(`保存隐藏金额开关失败：code=${e.code}，message=${e.message}`);
     }
+    if (!saved) {
+      // 回滚可能再次触发 onChange，入口处的同值判断会拦截这次回调。
+      this.hideAmount = previous;
+    }
     EventUtil.emit(EventConstants.SETTING_CHANGED);
     if (!saved) {
-      // 保存失败时保留本次切换，下次启动仍读取原设置。
       this.showToast('保存失败，请重试');
     }
   }
 
-  private async askImportSamples(): Promise<void> {
-    if (this.isWorking) {
+  private changeSimulateNetError(value: boolean): void {
+    if (value === this.simulateNetError) {
       return;
     }
+    this.simulateNetError = value;
+    Logger.info(`模拟网络异常：${value ? '开启' : '关闭'}`);
+  }
+
+  private async askImportSamples(): Promise<void> {
+    if (this.isWorking || this.askingImport) {
+      return;
+    }
+    this.askingImport = true;
     let imported: boolean = false;
     try {
       imported = await this.viewModel.isSampleImported();
     } catch (err) {
       const e: BusinessError = err as BusinessError;
       Logger.error(`读取示例数据导入标记失败：code=${e.code}，message=${e.message}`);
+    } finally {
+      this.askingImport = false;
     }
     if (imported) {
       this.showToast('已导入过示例数据');
@@ -223,6 +260,23 @@ export struct MineView {
     this.showToast(cleared ? '已清空全部数据' : '清空失败，请重试');
   }
 
+  private async clearRateCache(): Promise<void> {
+    if (this.isWorking) {
+      return;
+    }
+    this.isWorking = true;
+    let cleared: boolean = false;
+    try {
+      cleared = await this.viewModel.clearRateCache();
+    } catch (err) {
+      const e: BusinessError = err as BusinessError;
+      Logger.error(`清除汇率缓存失败：code=${e.code}，message=${e.message}`);
+    } finally {
+      this.isWorking = false;
+    }
+    this.showToast(cleared ? '已清除汇率缓存' : '清除失败，请重试');
+  }
+
   @Builder
   GroupTitle(title: string) {
     Text(title)
@@ -239,6 +293,61 @@ export struct MineView {
       .fontSize(16)
       .fontColor([StyleConstants.COLOR_TEXT_SECONDARY])
       .margin({ left: 4 })
+  }
+
+  // ActionRow 和 ToggleRow 用对象字面量传参，让预算和开关状态随父组件更新。
+  @Builder
+  ActionRow(row: ActionRowData) {
+    Row() {
+      Text(row.label)
+        .fontSize(StyleConstants.FONT_BODY)
+        .fontColor(row.danger ? StyleConstants.COLOR_EXPENSE : StyleConstants.COLOR_TEXT)
+      Blank()
+      if (row.value.length > 0) {
+        Text(row.value)
+          .id(row.valueId)
+          .fontSize(StyleConstants.FONT_BODY)
+          .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
+      }
+      this.RowArrow()
+    }
+    .id(row.rowId)
+    .width('100%')
+    .height(56)
+    .enabled(!this.isWorking)
+    .onClick(() => {
+      row.action();
+    })
+  }
+
+  @Builder
+  ToggleRow(row: ToggleRowData) {
+    Row() {
+      Column() {
+        Text(row.label)
+          .fontSize(StyleConstants.FONT_BODY)
+          .fontColor(StyleConstants.COLOR_TEXT)
+        if (row.hint.length > 0) {
+          Text(row.hint)
+            .fontSize(StyleConstants.FONT_SMALL)
+            .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
+            .margin({ top: 2 })
+        }
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
+      Toggle({ type: ToggleType.Switch, isOn: row.isOn })
+        .id(row.toggleId)
+        .selectedColor(StyleConstants.COLOR_BRAND)
+        .margin({ left: 12 })
+        .onChange((isOn: boolean) => {
+          row.onChange(isOn);
+        })
+    }
+    .width('100%')
+    .constraintSize({ minHeight: 56 })
+    .padding({ top: 8, bottom: 8 })
   }
 
   @Builder
@@ -274,42 +383,27 @@ export struct MineView {
 
           this.GroupTitle('设置')
           Column() {
-            Row() {
-              Text('每月预算')
-                .fontSize(StyleConstants.FONT_BODY)
-                .fontColor(StyleConstants.COLOR_TEXT)
-              Blank()
-              Text(this.budgetFen > 0 ?
-                MoneyUtil.mask(MoneyUtil.format(this.budgetFen), this.hideAmount) : '未设置')
-                .id('mine_budget_value_text')
-                .fontSize(StyleConstants.FONT_BODY)
-                .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
-              this.RowArrow()
-            }
-            .id('mine_budget_row')
-            .width('100%')
-            .height(56)
-            .enabled(!this.isWorking)
-            .onClick(() => {
-              this.openBudgetDialog();
+            this.ActionRow({
+              label: '每月预算',
+              rowId: 'mine_budget_row',
+              value: this.budgetFen > 0 ? MoneyUtil.mask(MoneyUtil.format(this.budgetFen), this.hideAmount) : '未设置',
+              valueId: 'mine_budget_value_text',
+              danger: false,
+              action: (): void => {
+                this.openBudgetDialog();
+              }
             })
-
             Divider()
               .color(StyleConstants.COLOR_DIVIDER)
-            Row() {
-              Text('隐藏金额')
-                .fontSize(StyleConstants.FONT_BODY)
-                .fontColor(StyleConstants.COLOR_TEXT)
-              Blank()
-              Toggle({ type: ToggleType.Switch, isOn: this.hideAmount })
-                .id('mine_hide_toggle')
-                .selectedColor(StyleConstants.COLOR_BRAND)
-                .onChange((isOn: boolean) => {
-                  this.changeHideAmount(isOn);
-                })
-            }
-            .width('100%')
-            .height(56)
+            this.ToggleRow({
+              label: '隐藏金额',
+              hint: '',
+              toggleId: 'mine_hide_toggle',
+              isOn: this.hideAmount,
+              onChange: (isOn: boolean): void => {
+                this.changeHideAmount(isOn);
+              }
+            })
           }
           .width('100%')
           .padding({ left: StyleConstants.PAGE_PADDING, right: StyleConstants.PAGE_PADDING })
@@ -318,20 +412,16 @@ export struct MineView {
 
           this.GroupTitle('数据')
           Column() {
-            Row() {
-              Text('清空全部数据')
-                .fontSize(StyleConstants.FONT_BODY)
-                .fontColor(StyleConstants.COLOR_EXPENSE)
-              Blank()
-              this.RowArrow()
-            }
-            .id('mine_clear_btn')
-            .width('100%')
-            .height(56)
-            .enabled(!this.isWorking)
-            .onClick(() => {
-              if (!this.isWorking) {
-                this.clearDialogController.open();
+            this.ActionRow({
+              label: '清空全部数据',
+              rowId: 'mine_clear_btn',
+              value: '',
+              valueId: '',
+              danger: true,
+              action: (): void => {
+                if (!this.isWorking) {
+                  this.clearDialogController.open();
+                }
               }
             })
           }
@@ -342,19 +432,38 @@ export struct MineView {
 
           this.GroupTitle('演示工具')
           Column() {
-            Row() {
-              Text('导入示例数据')
-                .fontSize(StyleConstants.FONT_BODY)
-                .fontColor(StyleConstants.COLOR_TEXT)
-              Blank()
-              this.RowArrow()
-            }
-            .id('mine_import_btn')
-            .width('100%')
-            .height(56)
-            .enabled(!this.isWorking)
-            .onClick(() => {
-              this.askImportSamples();
+            this.ActionRow({
+              label: '导入示例数据',
+              rowId: 'mine_import_btn',
+              value: '',
+              valueId: '',
+              danger: false,
+              action: (): void => {
+                this.askImportSamples();
+              }
+            })
+            Divider()
+              .color(StyleConstants.COLOR_DIVIDER)
+            this.ToggleRow({
+              label: '模拟网络异常',
+              hint: '开启后汇率请求会访问一个无法连接的地址，重启应用后自动关闭',
+              toggleId: 'mine_net_error_toggle',
+              isOn: this.simulateNetError,
+              onChange: (isOn: boolean): void => {
+                this.changeSimulateNetError(isOn);
+              }
+            })
+            Divider()
+              .color(StyleConstants.COLOR_DIVIDER)
+            this.ActionRow({
+              label: '清除汇率缓存',
+              rowId: 'mine_clear_cache_btn',
+              value: '',
+              valueId: '',
+              danger: false,
+              action: (): void => {
+                this.clearRateCache();
+              }
             })
           }
           .width('100%')
@@ -375,6 +484,11 @@ export struct MineView {
               .fontSize(StyleConstants.FONT_SMALL)
               .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
               .margin({ top: 12 })
+            // 汇率数据的来源，接口的使用条款要求注明
+            Text(`汇率数据：${CommonConstants.RATE_ATTRIBUTION}`)
+              .fontSize(StyleConstants.FONT_SMALL)
+              .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
+              .margin({ top: 4 })
           }
           .width('100%')
           .alignItems(HorizontalAlign.Start)

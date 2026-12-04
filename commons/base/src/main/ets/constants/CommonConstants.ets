@@ -29,7 +29,7 @@ export class CommonConstants {
   static readonly RATE_API_URL_UNREACHABLE: string = 'https://127.0.0.1:9/v6/latest/CNY';
   // 网络请求的连接与读取超时（毫秒）
   static readonly HTTP_TIMEOUT: number = 10000;
-  // 汇率缓存有效期为 60 分钟。
+  // 汇率页自动加载时，取回未满 60 分钟的缓存仍有效。
   static readonly RATE_CACHE_VALID_MS: number = 3600000;
   static readonly RATE_ATTRIBUTION: string = 'Rates By Exchange Rate API';
   static readonly RATE_ATTRIBUTION_URL: string = 'https://www.exchangerate-api.com';
