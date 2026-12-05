@@ -19,6 +19,7 @@ import {
   StyleConstants,
   TitleBar
 } from '@ohos/base';
+import { ReceiptConstants } from '../constants/ReceiptConstants';
 import { BillViewModel } from '../viewmodel/BillViewModel';
 import { ReceiptViewModel } from '../viewmodel/ReceiptViewModel';
 
@@ -263,7 +264,7 @@ export struct BillDetailView {
                   .id('detail_receipt_image')
                   .width('100%')
                   .objectFit(ImageFit.Contain)
-                  .borderRadius(8)
+                  .borderRadius(ReceiptConstants.IMAGE_RADIUS)
               }
               .width('100%')
               .alignItems(HorizontalAlign.Start)
@@ -301,6 +302,7 @@ export struct BillDetailView {
                 buttonType: ButtonType.Capsule
               })
                 .id('detail_save_gallery_btn')
+                .height(48)
                 .onClick((event: ClickEvent, result: SaveButtonOnClickResult, error?: BusinessError<void>) => {
                   this.saveToGallery(result, error);
                 })

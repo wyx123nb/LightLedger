@@ -9,9 +9,8 @@ export struct MonthSwitcher {
   lightStyle: boolean = false;
   onMonthChange: (yearMonth: string) => void = () => {};
 
-  // YYYY-MM 固定补零，可直接按字符串比较月份。
   private hasNext(): boolean {
-    return this.yearMonth < DateUtil.currentYearMonth();
+    return DateUtil.hasNextMonth(this.yearMonth, DateUtil.currentYearMonth());
   }
 
   private contentColor(): ResourceColor {

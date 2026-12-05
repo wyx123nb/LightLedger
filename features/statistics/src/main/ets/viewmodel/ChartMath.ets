@@ -5,6 +5,9 @@ export class ChartPoint {
 
 export class ChartMath {
   private static readonly MIN_NICE_MAX: number = 100;
+  private static readonly WAN: number = 10000;
+  private static readonly YI: number = 100000000;
+  private static readonly MIN_BAR_VALUE: number = 1;
 
   // 空数组返回 0
   static maxOf(values: number[]): number {
@@ -36,6 +39,28 @@ export class ChartMath {
     return maxValue <= base * 2 ? base * 2 : base * 5;
   }
 
+  // 金额以元为单位，换成万或亿后最多保留一位小数。
+  static axisLabel(value: number): string {
+    const rounded: number = Math.round(value);
+    if (rounded < ChartMath.WAN) {
+      return rounded.toString();
+    }
+    // 按万舍入后若进位到 10000 万，改用亿。
+    const wanTenths: number = Math.round(rounded * 10 / ChartMath.WAN);
+    if (wanTenths < ChartMath.YI * 10 / ChartMath.WAN) {
+      return ChartMath.tenthsText(wanTenths) + '万';
+    }
+    return ChartMath.tenthsText(Math.round(rounded * 10 / ChartMath.YI)) + '亿';
+  }
+
+  // 金额大于 0 的分类至少显示 1% 的进度，避免小额支出或收入显示为空条。
+  static barValue(percent: number, amount: number): number {
+    if (amount > 0 && percent < ChartMath.MIN_BAR_VALUE) {
+      return ChartMath.MIN_BAR_VALUE;
+    }
+    return percent;
+  }
+
   // 横坐标在绘图区内等距分布，单个点放在最左边。
   // 超出范围的值落在上下边界，纵轴上限非正时所有点都落在底边。
   static points(values: number[], maxValue: number, width: number, height: number, left: number, top: number,
@@ -54,5 +79,12 @@ export class ChartMath {
       points.push(point);
     }
     return points;
+  }
+
+  // 去掉小数末尾的零，例如 15 显示为 1.5，20 显示为 2。
+  private static tenthsText(tenths: number): string {
+    const whole: number = Math.floor(tenths / 10);
+    const fraction: number = tenths - whole * 10;
+    return fraction === 0 ? whole.toString() : whole.toString() + '.' + fraction.toString();
   }
 }

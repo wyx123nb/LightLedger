@@ -6,7 +6,7 @@ export class BillConstants {
   // 单笔上限为 99,999,999.99 元，按分存储
   static readonly MAX_AMOUNT_FEN: number = 9999999999;
   static readonly NOTE_MAX_LENGTH: number = 30;
-  // 前 8 类单列，其余合并为一项。
+  // 环形图最多显示 9 段，配色也有 9 种。前 8 类各占一段，余下的合并为“其余分类”。
   static readonly SHARE_MAX_COUNT: number = 8;
   static readonly REST_SHARE_ID: number = -1;
   static readonly REST_SHARE_NAME: string = '其余分类';

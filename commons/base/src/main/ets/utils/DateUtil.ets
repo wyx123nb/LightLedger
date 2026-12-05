@@ -30,6 +30,11 @@ export class DateUtil {
     return year.toString() + '-' + DateUtil.pad2(month);
   }
 
+  // YYYY-MM 固定补零，按字符串比较即可判断是否早于本月。
+  static hasNextMonth(yearMonth: string, currentYearMonth: string): boolean {
+    return yearMonth < currentYearMonth;
+  }
+
   static daysInMonth(yearMonth: string): number {
     const parts: string[] = yearMonth.split('-');
     // 下个月的第 0 天就是本月的最后一天

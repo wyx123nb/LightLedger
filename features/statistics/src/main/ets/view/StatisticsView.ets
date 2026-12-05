@@ -153,8 +153,8 @@ export struct StatisticsView {
     const gridPoints: ChartPoint[] = this.chartPoints(gridValues, axisMax);
     const left: number = StatConstants.CHART_PADDING_LEFT;
     const right: number = this.ctx.width - StatConstants.CHART_PADDING_RIGHT;
-    this.ctx.lineWidth = 1;
-    this.ctx.font = '10vp sans-serif';
+    this.ctx.lineWidth = StatConstants.GRID_LINE_WIDTH;
+    this.ctx.font = StatConstants.AXIS_FONT;
     this.ctx.textAlign = 'right';
     this.ctx.fillStyle = StyleConstants.COLOR_TEXT_SECONDARY;
     for (let i = 0; i < gridPoints.length; i++) {
@@ -164,8 +164,9 @@ export struct StatisticsView {
       this.ctx.moveTo(left, y);
       this.ctx.lineTo(right, y);
       this.ctx.stroke();
-      // 纵轴标签按基线定位，向下偏移 3.5 vp 使数字与网格线居中对齐。
-      this.ctx.fillText(this.hideAmount ? '**' : gridValues[i].toString(), left - 6, y + 3.5, left - 8);
+      this.ctx.fillText(this.hideAmount ? '**' : ChartMath.axisLabel(gridValues[i]),
+        left - StatConstants.Y_LABEL_GAP, y + StatConstants.Y_LABEL_BASELINE_OFFSET,
+        left - StatConstants.Y_LABEL_EDGE_GAP);
     }
     this.ctx.strokeStyle = StyleConstants.COLOR_TEXT_SECONDARY;
     this.ctx.beginPath();
@@ -175,8 +176,9 @@ export struct StatisticsView {
   }
 
   private drawDayLabels(points: ChartPoint[]): void {
-    const baseline: number = this.ctx.height - StatConstants.CHART_PADDING_BOTTOM + 16;
-    this.ctx.font = '10vp sans-serif';
+    const baseline: number =
+      this.ctx.height - StatConstants.CHART_PADDING_BOTTOM + StatConstants.X_LABEL_BASELINE_OFFSET;
+    this.ctx.font = StatConstants.AXIS_FONT;
     this.ctx.textAlign = 'center';
     this.ctx.fillStyle = StyleConstants.COLOR_TEXT_SECONDARY;
     for (let i = 0; i < points.length; i++) {
@@ -191,7 +193,7 @@ export struct StatisticsView {
     const color: string = this.statType === BillConstants.TYPE_INCOME ?
       StyleConstants.COLOR_INCOME : StyleConstants.COLOR_EXPENSE;
     this.ctx.strokeStyle = color;
-    this.ctx.lineWidth = 2;
+    this.ctx.lineWidth = StatConstants.TREND_LINE_WIDTH;
     this.ctx.beginPath();
     for (let i = 1; i < points.length; i++) {
       // 每段单独起笔，避免折线在锐角处的接合超出绘图区
@@ -203,7 +205,7 @@ export struct StatisticsView {
     for (let i = 0; i < points.length; i++) {
       if (values[i] > 0) {
         this.ctx.beginPath();
-        this.ctx.arc(points[i].x, points[i].y, 3, 0, Math.PI * 2);
+        this.ctx.arc(points[i].x, points[i].y, StatConstants.DOT_RADIUS, 0, Math.PI * 2);
         this.ctx.fill();
       }
     }
@@ -217,22 +219,21 @@ export struct StatisticsView {
     const centerY: number = bottom - rowHeight * (Math.floor(StatConstants.GRID_LINES / 2) + 0.5);
     const centerX: number =
       (StatConstants.CHART_PADDING_LEFT + this.ctx.width - StatConstants.CHART_PADDING_RIGHT) / 2;
-    this.ctx.font = '13vp sans-serif';
+    this.ctx.font = StatConstants.EMPTY_FONT;
     this.ctx.textAlign = 'center';
     this.ctx.fillStyle = StyleConstants.COLOR_TEXT_SECONDARY;
-    // 基线下移约 5 vp，使提示文字垂直居中。
-    this.ctx.fillText(StatConstants.EMPTY_TEXT, centerX, centerY + 5);
+    this.ctx.fillText(StatConstants.EMPTY_TEXT, centerX, centerY + StatConstants.EMPTY_TEXT_BASELINE_OFFSET);
   }
 
   @Builder
   ShareRow(share: CategoryShare) {
     Row() {
       Text(share.icon)
-        .fontSize(22)
+        .fontSize(StatConstants.SHARE_ICON_FONT)
         .textAlign(TextAlign.Center)
-        .width(40)
-        .height(40)
-        .borderRadius(20)
+        .width(StatConstants.SHARE_ICON_SIZE)
+        .height(StatConstants.SHARE_ICON_SIZE)
+        .borderRadius(StatConstants.SHARE_ICON_SIZE / 2)
         .backgroundColor(StyleConstants.COLOR_BRAND_LIGHT)
       Column() {
         Row() {
@@ -245,7 +246,7 @@ export struct StatisticsView {
             .margin({ left: 8 })
           Text(MoneyUtil.mask(MoneyUtil.format(share.amount), this.hideAmount))
             .maxFontSize(StyleConstants.FONT_BODY)
-            .minFontSize(9)
+            .minFontSize(StatConstants.AMOUNT_MIN_FONT)
             .maxLines(1)
             .fontWeight(FontWeight.Medium)
             .fontColor(StyleConstants.COLOR_TEXT)
@@ -255,7 +256,11 @@ export struct StatisticsView {
         }
         .width('100%')
 
-        Progress({ value: share.percent, total: 100, type: ProgressType.Linear })
+        Progress({
+          value: ChartMath.barValue(share.percent, share.amount),
+          total: 100,
+          type: ProgressType.Linear
+        })
           .color(this.shareColor(share.categoryId))
           .width('100%')
           .margin({ top: 8 })
@@ -264,7 +269,7 @@ export struct StatisticsView {
       .margin({ left: 12 })
     }
     .width('100%')
-    .height(64)
+    .height(StatConstants.SHARE_ROW_HEIGHT)
   }
 
   build() {
@@ -312,18 +317,17 @@ export struct StatisticsView {
               Stack() {
                 DataPanel({ values: this.panelValues, max: this.panelMax(), type: DataPanelType.Circle })
                   .id('stat_data_panel')
-                  .width(200)
-                  .height(200)
+                  .width(StatConstants.PANEL_SIZE)
+                  .height(StatConstants.PANEL_SIZE)
                   .valueColors(StyleConstants.CHART_COLORS)
-                // 限制合计金额的宽度，避免文字盖住圆环。
                 Text(this.totalText())
-                  .maxFontSize(20)
-                  .minFontSize(9)
+                  .maxFontSize(StatConstants.PANEL_TEXT_MAX_FONT)
+                  .minFontSize(StatConstants.AMOUNT_MIN_FONT)
                   .maxLines(1)
                   .fontWeight(FontWeight.Bold)
                   .fontColor(StyleConstants.COLOR_TEXT)
                   .textAlign(TextAlign.Center)
-                  .width(88)
+                  .width(StatConstants.PANEL_TEXT_WIDTH)
               }
               .margin({ top: 16, bottom: 8 })
 
@@ -348,7 +352,7 @@ export struct StatisticsView {
             Canvas(this.ctx)
               .id('stat_trend_canvas')
               .width('100%')
-              .height(200)
+              .height(StatConstants.CHART_HEIGHT)
               .margin({ top: 8 })
               .onReady(() => {
                 this.canvasReady = true;

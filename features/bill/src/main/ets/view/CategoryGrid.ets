@@ -24,7 +24,7 @@ export struct CategoryGrid {
             Text(item.name)
               .fontSize(StyleConstants.FONT_SMALL)
               .fontColor(this.categoryId === item.id ? StyleConstants.COLOR_BRAND : StyleConstants.COLOR_TEXT)
-              .margin({ top: 6 })
+              .margin({ top: 4 })
           }
           .width('100%')
         }
@@ -35,7 +35,7 @@ export struct CategoryGrid {
       }, (item: CategoryData) => item.id.toString())
     }
     .columnsTemplate('1fr 1fr 1fr 1fr')
-    .rowsGap(12)
+    .rowsGap(8)
     .width('100%')
   }
 }

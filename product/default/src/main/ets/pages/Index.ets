@@ -13,15 +13,19 @@ struct Index {
   // 顺序须与下方的 TabContent 一致。
   private tabIds: string[] = ['tab_bill', 'tab_statistics', 'tab_exchange', 'tab_mine'];
 
+  private tabColor(index: number): string {
+    return this.currentIndex === index ? StyleConstants.COLOR_BRAND : StyleConstants.COLOR_TEXT_SECONDARY;
+  }
+
   @Builder
   TabBuilder(title: string, index: number, icon: Resource) {
     Column() {
       SymbolGlyph(icon)
         .fontSize(24)
-        .fontColor([this.currentIndex === index ? StyleConstants.COLOR_BRAND : StyleConstants.COLOR_TEXT_SECONDARY])
+        .fontColor([this.tabColor(index)])
       Text(title)
         .fontSize(StyleConstants.FONT_SMALL)
-        .fontColor(this.currentIndex === index ? StyleConstants.COLOR_BRAND : StyleConstants.COLOR_TEXT_SECONDARY)
+        .fontColor(this.tabColor(index))
         .margin({ top: 2 })
     }
     .id(this.tabIds[index])
@@ -55,6 +59,8 @@ struct Index {
       }
       .barMode(BarMode.Fixed)
       .barHeight(StyleConstants.TAB_BAR_HEIGHT)
+      // onChange 在切换动画结束后触发，关闭动画可避免页签高亮滞后。
+      .animationDuration(0)
       .onChange((index: number) => {
         this.currentIndex = index;
       })

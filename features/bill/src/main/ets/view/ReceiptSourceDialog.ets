@@ -13,7 +13,7 @@ export struct ReceiptSourceDialog {
       .id(buttonId)
       .width('100%')
       .height(48)
-      .borderRadius(12)
+      .borderRadius(ReceiptConstants.SOURCE_BUTTON_RADIUS)
       .fontSize(StyleConstants.FONT_BODY)
       .fontColor(StyleConstants.COLOR_TEXT)
       .backgroundColor(StyleConstants.COLOR_BG)

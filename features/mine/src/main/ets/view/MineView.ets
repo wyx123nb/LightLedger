@@ -137,7 +137,7 @@ export struct MineView {
     }
     const fen: number = text.trim().length === 0 ? 0 : MoneyUtil.parseToFen(text);
     if (fen < 0) {
-      this.showToast('请输入正确的预算金额（最多两位小数）');
+      this.showToast(MoneyUtil.isAboveMax(text) ? '预算金额过大' : '请输入正确的预算金额（最多两位小数）');
       return;
     }
     this.isWorking = true;

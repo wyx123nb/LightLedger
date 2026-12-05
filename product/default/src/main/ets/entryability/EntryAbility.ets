@@ -1,11 +1,17 @@
 import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
 import { display, window } from '@kit.ArkUI';
-import { BusinessError } from '@kit.BasicServicesKit';
+import { BusinessError, Callback } from '@kit.BasicServicesKit';
 import { BillTable, CommonConstants, Logger, PreferencesUtil, RouterUrls } from '@ohos/base';
 
 export default class EntryAbility extends UIAbility {
   // 仅在成功启用全屏布局后保留主窗口引用。
   private mainWindow: window.Window | null = null;
+  // 注销避让区域监听时需要传入同一个回调。
+  private avoidAreaCallback: Callback<window.AvoidAreaOptions> = (options: window.AvoidAreaOptions): void => {
+    if (this.mainWindow !== null) {
+      this.updateAvoidArea(this.mainWindow);
+    }
+  };
 
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     try {
@@ -26,6 +32,14 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageDestroy(): void {
+    // 若主窗口已经销毁，注销监听可能失败，此时只记录日志。
+    if (this.mainWindow !== null) {
+      try {
+        this.mainWindow.off('avoidAreaChange', this.avoidAreaCallback);
+      } catch (err) {
+        EntryAbility.logFailure('取消监听避让区域变化', err as BusinessError);
+      }
+    }
     this.mainWindow = null;
     Logger.info('EntryAbility onWindowStageDestroy');
   }
@@ -92,9 +106,7 @@ export default class EntryAbility extends UIAbility {
     this.mainWindow = win;
     this.updateAvoidArea(win);
     try {
-      win.on('avoidAreaChange', (options: window.AvoidAreaOptions): void => {
-        this.updateAvoidArea(win);
-      });
+      win.on('avoidAreaChange', this.avoidAreaCallback);
     } catch (err) {
       EntryAbility.logFailure('监听避让区域变化', err as BusinessError);
     }
