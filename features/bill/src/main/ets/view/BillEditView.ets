@@ -17,6 +17,8 @@ import {
   TitleBar
 } from '@ohos/base';
 import { ReceiptConstants } from '../constants/ReceiptConstants';
+import { EditGuard } from '../model/EditGuard';
+import { EditSnapshot } from '../model/EditSnapshot';
 import { ReceiptPickResult } from '../model/ReceiptPickResult';
 import { BillViewModel } from '../viewmodel/BillViewModel';
 import { ReceiptViewModel } from '../viewmodel/ReceiptViewModel';
@@ -29,6 +31,9 @@ export struct BillEditView {
   // billId 小于 0 时新建账单。
   billId: number = -1;
   @Link amountText: string;
+  guard: EditGuard = new EditGuard();
+  // 标题栏将返回请求交给页面，以便离开前检查未保存的改动。
+  onBackRequest: () => void = () => {};
   // 账单类型与分段下标一致，0 为支出，1 为收入。
   @Provide billType: number = BillConstants.TYPE_EXPENSE;
   @Provide categoryId: number = CategoryModel.firstId(BillConstants.TYPE_EXPENSE);
@@ -48,6 +53,8 @@ export struct BillEditView {
   // 编辑时沿用原账单，保留 id 和创建时间。
   private loadedBill: BillData | null = null;
   private originalImageName: string = '';
+  // 改回初始值后，离开页面无需确认。
+  private initial: EditSnapshot = new EditSnapshot();
   // 取图期间禁止重复选图和保存，包括等待授权和复制文件的时间。
   private pickingReceipt: boolean = false;
   private hostContext: common.UIAbilityContext | undefined = undefined;
@@ -83,10 +90,14 @@ export struct BillEditView {
     } else {
       this.hostContext = context as common.UIAbilityContext;
     }
+    this.guard.isDirty = (): boolean => this.computeDirty();
+    this.guard.isBusy = (): boolean => this.isSaving;
     if (this.billId >= 0) {
       // 读取完成前隐藏表单，避免短暂显示默认值。
       this.isLoading = true;
       this.loadBill();
+    } else {
+      this.initial = this.takeSnapshot();
     }
   }
 
@@ -133,7 +144,26 @@ export struct BillEditView {
     this.amountText = MoneyUtil.fenToText(bill.amount);
     this.billDate = bill.billDate;
     this.note = bill.note;
+    this.initial = this.takeSnapshot();
     this.isLoading = false;
+  }
+
+  private takeSnapshot(): EditSnapshot {
+    const snapshot: EditSnapshot = new EditSnapshot();
+    snapshot.amountText = this.amountText;
+    snapshot.type = this.billType;
+    snapshot.categoryId = this.categoryId;
+    snapshot.billDate = this.billDate;
+    snapshot.note = this.note;
+    snapshot.imageName = this.imageName;
+    return snapshot;
+  }
+
+  private computeDirty(): boolean {
+    if (this.isLoading || this.saved) {
+      return false;
+    }
+    return !this.initial.sameAs(this.takeSnapshot());
   }
 
   // 票据文件名和预览地址须同步更新。
@@ -325,7 +355,13 @@ export struct BillEditView {
 
   build() {
     Column() {
-      TitleBar({ title: this.billId >= 0 ? '编辑账单' : '记一笔' })
+      TitleBar({
+        title: this.billId >= 0 ? '编辑账单' : '记一笔',
+        customBack: true,
+        onBackClick: (): void => {
+          this.onBackRequest();
+        }
+      })
 
       if (this.isLoading) {
         Column() {
