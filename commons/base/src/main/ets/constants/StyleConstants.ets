@@ -21,4 +21,5 @@ export class StyleConstants {
   static readonly FONT_BODY: number = 16;
   static readonly FONT_SMALL: number = 13;
   static readonly FONT_AMOUNT: number = 32;
+  static readonly AMOUNT_MIN_FONT: number = 9;
 }

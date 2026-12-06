@@ -1,5 +1,6 @@
 import { BusinessError, Callback, emitter } from '@kit.BasicServicesKit';
 import {
+  BillConstants,
   CommonConstants,
   DateUtil,
   EventConstants,
@@ -150,7 +151,7 @@ export struct ExchangeView {
 
       Text(this.convertedText(item.rate))
         .maxFontSize(StyleConstants.FONT_BODY)
-        .minFontSize(9)
+        .minFontSize(StyleConstants.AMOUNT_MIN_FONT)
         .maxLines(1)
         .fontWeight(FontWeight.Medium)
         .fontColor(StyleConstants.COLOR_TEXT)
@@ -174,7 +175,7 @@ export struct ExchangeView {
           TextInput({ text: this.cnyText, placeholder: '0.00' })
             .id('rate_cny_input')
             .type(InputType.NUMBER_DECIMAL)
-            .maxLength(11)
+            .maxLength(BillConstants.AMOUNT_INPUT_MAX_LENGTH)
             .fontSize(StyleConstants.FONT_TITLE)
             .fontWeight(FontWeight.Medium)
             .fontColor(StyleConstants.COLOR_TEXT)

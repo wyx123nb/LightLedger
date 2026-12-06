@@ -1,4 +1,4 @@
-import { StyleConstants } from '@ohos/base';
+import { BillConstants, StyleConstants } from '@ohos/base';
 
 // 确认后由 MineView 校验并保存预算。失败时保留弹窗和原输入。
 @CustomDialog
@@ -16,7 +16,7 @@ export struct BudgetDialog {
       TextInput({ text: this.budgetText, placeholder: '请输入预算金额' })
         .id('budget_input')
         .type(InputType.NUMBER_DECIMAL)
-        .maxLength(11)
+        .maxLength(BillConstants.AMOUNT_INPUT_MAX_LENGTH)
         .fontSize(StyleConstants.FONT_BODY)
         .fontColor(StyleConstants.COLOR_TEXT)
         .placeholderColor(StyleConstants.COLOR_TEXT_SECONDARY)

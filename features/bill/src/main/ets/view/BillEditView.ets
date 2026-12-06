@@ -14,6 +14,7 @@ import {
   RouterUrls,
   SegmentTabs,
   StyleConstants,
+  TapGuard,
   TitleBar
 } from '@ohos/base';
 import { ReceiptConstants } from '../constants/ReceiptConstants';
@@ -309,7 +310,7 @@ export struct BillEditView {
     }
     const fen: number = MoneyUtil.parseToFen(this.amountText);
     if (fen <= 0) {
-      this.showToast('请输入正确的金额（大于0，最多两位小数）');
+      this.showToast(MoneyUtil.isAboveMax(this.amountText) ? '金额过大' : '请输入正确的金额（大于0，最多两位小数）');
       return;
     }
     this.isSaving = true;
@@ -335,6 +336,8 @@ export struct BillEditView {
         }
         this.saved = true;
         if (!this.disappeared) {
+          // 防止连点“保存”误触详情页同一位置的操作按钮。
+          TapGuard.mark();
           this.getUIContext().getRouter().back();
         }
       } else {
@@ -391,7 +394,7 @@ export struct BillEditView {
                 TextInput({ text: this.amountText, placeholder: '0.00' })
                   .id('edit_amount_input')
                   .type(InputType.NUMBER_DECIMAL)
-                  .maxLength(11)
+                  .maxLength(BillConstants.AMOUNT_INPUT_MAX_LENGTH)
                   .fontSize(StyleConstants.FONT_AMOUNT)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(this.billType === BillConstants.TYPE_INCOME ?

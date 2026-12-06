@@ -1,4 +1,4 @@
-import { CategoryData, CategoryModel, StyleConstants } from '@ohos/base';
+import { CategoryData, CategoryModel, StyleConstants, TapGuard } from '@ohos/base';
 
 @Component
 export struct CategoryGrid {
@@ -30,6 +30,10 @@ export struct CategoryGrid {
         }
         .id(`edit_category_${item.id}`)
         .onClick(() => {
+          // 连点换算页的“填入金额”可能误选下方的分类。
+          if (TapGuard.isBlocked()) {
+            return;
+          }
           this.categoryId = item.id;
         })
       }, (item: CategoryData) => item.id.toString())

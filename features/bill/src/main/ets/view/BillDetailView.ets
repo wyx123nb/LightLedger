@@ -17,6 +17,7 @@ import {
   MoneyUtil,
   RouterUrls,
   StyleConstants,
+  TapGuard,
   TitleBar
 } from '@ohos/base';
 import { ReceiptConstants } from '../constants/ReceiptConstants';
@@ -280,6 +281,7 @@ export struct BillDetailView {
         .align(Alignment.Top)
         .scrollBar(BarState.Off)
 
+        // 连点编辑页的“保存”可能误触下方的“删除”或“保存到相册”，两处都要检查 TapGuard。
         Row() {
           Button('删除', { type: ButtonType.Capsule })
             .id('detail_delete_btn')
@@ -289,6 +291,9 @@ export struct BillDetailView {
             .fontColor(StyleConstants.COLOR_EXPENSE)
             .backgroundColor(StyleConstants.COLOR_BG)
             .onClick(() => {
+              if (TapGuard.isBlocked()) {
+                return;
+              }
               if (!this.deleting) {
                 this.deleteDialogController.open();
               }
@@ -304,6 +309,9 @@ export struct BillDetailView {
                 .id('detail_save_gallery_btn')
                 .height(48)
                 .onClick((event: ClickEvent, result: SaveButtonOnClickResult, error?: BusinessError<void>) => {
+                  if (TapGuard.isBlocked()) {
+                    return;
+                  }
                   this.saveToGallery(result, error);
                 })
             }

@@ -19,6 +19,7 @@ export { PermissionUtil } from './src/main/ets/utils/PermissionUtil';
 export { HttpUtil } from './src/main/ets/utils/HttpUtil';
 export { EventUtil } from './src/main/ets/utils/EventUtil';
 export { Logger } from './src/main/ets/utils/Logger';
+export { TapGuard } from './src/main/ets/utils/TapGuard';
 export { TitleBar } from './src/main/ets/view/TitleBar';
 export { EmptyView } from './src/main/ets/view/EmptyView';
 export { LoadingView } from './src/main/ets/view/LoadingView';

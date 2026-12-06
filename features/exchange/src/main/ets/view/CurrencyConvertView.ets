@@ -9,6 +9,7 @@ import {
   MoneyUtil,
   RouterUrls,
   StyleConstants,
+  TapGuard,
   TitleBar
 } from '@ohos/base';
 import { ExchangeConstants } from '../constants/ExchangeConstants';
@@ -135,6 +136,8 @@ export struct CurrencyConvertView {
     // 记账页按 resultTime 去重，避免重复回填
     const result: ConvertResult = { cnyAmount: MoneyUtil.fenToText(fen), resultTime: Date.now() };
     try {
+      // 防止连点时第二次点击落在记账页的分类网格上
+      TapGuard.mark();
       this.getUIContext().getRouter().back({ url: RouterUrls.BILL_EDIT_PAGE, params: result });
     } catch (err) {
       const e: BusinessError = err as BusinessError;
@@ -210,7 +213,7 @@ export struct CurrencyConvertView {
                 TextInput({ text: this.foreignText, placeholder: '请输入外币金额' })
                   .id('convert_amount_input')
                   .type(InputType.NUMBER_DECIMAL)
-                  .maxLength(11)
+                  .maxLength(BillConstants.AMOUNT_INPUT_MAX_LENGTH)
                   .fontSize(StyleConstants.FONT_TITLE)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(StyleConstants.COLOR_TEXT)
