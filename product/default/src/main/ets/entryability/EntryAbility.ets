@@ -6,7 +6,6 @@ import { BillTable, CommonConstants, Logger, PreferencesUtil, RouterUrls } from 
 export default class EntryAbility extends UIAbility {
   // 仅在成功启用全屏布局后保留主窗口引用。
   private mainWindow: window.Window | null = null;
-  // 注销避让区域监听时需要传入同一个回调。
   private avoidAreaCallback: Callback<window.AvoidAreaOptions> = (options: window.AvoidAreaOptions): void => {
     if (this.mainWindow !== null) {
       this.updateAvoidArea(this.mainWindow);
@@ -32,14 +31,7 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageDestroy(): void {
-    // 若主窗口已经销毁，注销监听可能失败，此时只记录日志。
-    if (this.mainWindow !== null) {
-      try {
-        this.mainWindow.off('avoidAreaChange', this.avoidAreaCallback);
-      } catch (err) {
-        EntryAbility.logFailure('取消监听避让区域变化', err as BusinessError);
-      }
-    }
+    // 主窗口销毁后监听随之失效。此时再调用 off 曾报错 1300002。
     this.mainWindow = null;
     Logger.info('EntryAbility onWindowStageDestroy');
   }
