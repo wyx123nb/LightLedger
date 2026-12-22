@@ -1,5 +1,11 @@
-import localUnitTest from './LocalUnit.test';
+import billStatUtilTest from './BillStatUtil.test';
+import categoryModelTest from './CategoryModel.test';
+import dateUtilTest from './DateUtil.test';
+import moneyUtilTest from './MoneyUtil.test';
 
 export default function testsuite() {
-  localUnitTest();
+  dateUtilTest();
+  moneyUtilTest();
+  categoryModelTest();
+  billStatUtilTest();
 }
