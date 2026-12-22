@@ -1,0 +1,9 @@
+{
+  "module": {
+    "name": "bill",
+    "type": "har",
+    "deviceTypes": [
+      "phone"
+    ]
+  }
+}
