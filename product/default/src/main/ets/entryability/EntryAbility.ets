@@ -1,9 +1,12 @@
 import { AbilityConstant, ConfigurationConstant, UIAbility, Want } from '@kit.AbilityKit';
-import { window } from '@kit.ArkUI';
+import { display, window } from '@kit.ArkUI';
 import { BusinessError } from '@kit.BasicServicesKit';
 import { BillTable, CommonConstants, Logger, PreferencesUtil, RouterUrls } from '@ohos/base';
 
 export default class EntryAbility extends UIAbility {
+  // 已切换为全屏布局的主窗口；为 null 表示仍是系统默认窗口（开关关闭或设置失败）
+  private mainWindow: window.Window | null = null;
+
   onCreate(want: Want, launchParam: AbilityConstant.LaunchParam): void {
     try {
       this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_LIGHT);
@@ -23,6 +26,7 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageDestroy(): void {
+    this.mainWindow = null;
     Logger.info('EntryAbility onWindowStageDestroy');
   }
 
@@ -34,7 +38,7 @@ export default class EntryAbility extends UIAbility {
     Logger.info('EntryAbility onBackground');
   }
 
-  // 先初始化数据层并写入全局状态。某一步失败时记录错误，继续尝试加载首页。
+  // 先初始化数据层和全局状态，再设置窗口并加载首页。初始化失败时记录错误，继续尝试启动。
   private async startUp(windowStage: window.WindowStage): Promise<void> {
     try {
       await BillTable.init(this.context);
@@ -55,6 +59,10 @@ export default class EntryAbility extends UIAbility {
     AppStorage.setOrCreate('statusBarHeight', 0);
     AppStorage.setOrCreate('navBarHeight', 0);
     Logger.info(`全局状态已写入：hideAmount=${hideAmount}`);
+    // 未启用沉浸式窗口时，两个避让高度保持为 0。
+    if (CommonConstants.IMMERSIVE_ENABLED) {
+      await this.setupWindow(windowStage);
+    }
     try {
       windowStage.loadContent(RouterUrls.INDEX_PAGE, (err: BusinessError): void => {
         if (err.code) {
@@ -62,9 +70,64 @@ export default class EntryAbility extends UIAbility {
           return;
         }
         Logger.info('首页加载完成');
+        // 窗口显示之前读到的避让高度可能是 0，首页加载完成后再读一次
+        if (this.mainWindow !== null) {
+          this.updateAvoidArea(this.mainWindow);
+        }
       });
     } catch (err) {
       EntryAbility.logFailure('加载首页', err as BusinessError);
+    }
+  }
+
+  // 沉浸式窗口：页面铺满整个屏幕（延伸到状态栏和底部导航条之下），状态栏图标改为白色，
+  // 两处需要避让的高度写入全局状态，由标题栏和页签栏各自留出内边距
+  private async setupWindow(windowStage: window.WindowStage): Promise<void> {
+    let win: window.Window;
+    try {
+      win = windowStage.getMainWindowSync();
+      await win.setWindowLayoutFullScreen(true);
+    } catch (err) {
+      // 全屏布局没有生效：保持默认窗口，状态栏图标也不改色
+      EntryAbility.logFailure('设置全屏布局', err as BusinessError);
+      return;
+    }
+    this.mainWindow = win;
+    this.updateAvoidArea(win);
+    try {
+      // 窗口显示、状态栏变化等引起避让区域变化时，重新读取两处高度
+      win.on('avoidAreaChange', (options: window.AvoidAreaOptions): void => {
+        this.updateAvoidArea(win);
+      });
+    } catch (err) {
+      EntryAbility.logFailure('监听避让区域变化', err as BusinessError);
+    }
+    try {
+      const props: window.SystemBarProperties = { statusBarContentColor: '#FFFFFF' };
+      await win.setWindowSystemBarProperties(props);
+    } catch (err) {
+      EntryAbility.logFailure('设置状态栏图标颜色', err as BusinessError);
+    }
+  }
+
+  // 读取状态栏与底部导航条占用的高度，由 px 换算为 vp 后写入全局状态
+  private updateAvoidArea(win: window.Window): void {
+    try {
+      const density: number = display.getDefaultDisplaySync().densityPixels;
+      const statusBarHeight: number =
+        win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM).topRect.height / density;
+      const navBarHeight: number =
+        win.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR).bottomRect.height / density;
+      // 数值没有变化时不重复写入，也不重复打印日志
+      if (statusBarHeight === AppStorage.get<number>('statusBarHeight') &&
+        navBarHeight === AppStorage.get<number>('navBarHeight')) {
+        return;
+      }
+      AppStorage.setOrCreate('statusBarHeight', statusBarHeight);
+      AppStorage.setOrCreate('navBarHeight', navBarHeight);
+      Logger.info(`避让区域已更新：statusBarHeight=${statusBarHeight}vp，navBarHeight=${navBarHeight}vp`);
+    } catch (err) {
+      EntryAbility.logFailure('读取避让区域', err as BusinessError);
     }
   }
 

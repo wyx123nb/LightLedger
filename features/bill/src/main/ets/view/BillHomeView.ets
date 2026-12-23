@@ -1,16 +1,22 @@
-import { StyleConstants } from '@ohos/base';
+import { EmptyView, Logger, StyleConstants, TitleBar } from '@ohos/base';
 
 @Component
 export struct BillHomeView {
+  aboutToAppear(): void {
+    Logger.info('BillHomeView aboutToAppear');
+  }
+
   build() {
     Column() {
-      Text('账单')
-        .fontSize(StyleConstants.FONT_TITLE)
-        .fontColor(StyleConstants.COLOR_BRAND)
+      TitleBar({ title: '账单', showBack: false })
+      Column() {
+        EmptyView()
+      }
+      .layoutWeight(1)
+      .justifyContent(FlexAlign.Center)
     }
     .width('100%')
     .height('100%')
-    .justifyContent(FlexAlign.Center)
     .backgroundColor(StyleConstants.COLOR_BG)
   }
 }
