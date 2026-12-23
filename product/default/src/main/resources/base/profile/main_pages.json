@@ -1,6 +1,7 @@
 {
   "src": [
     "pages/Index",
-    "pages/BillEditPage"
+    "pages/BillEditPage",
+    "pages/BillDetailPage"
   ]
 }

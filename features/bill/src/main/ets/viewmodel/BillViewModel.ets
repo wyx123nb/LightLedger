@@ -1,9 +1,15 @@
-import { BillData, BillTable, EventConstants, EventUtil } from '@ohos/base';
+import { common } from '@kit.AbilityKit';
+import { BillData, BillTable, EventConstants, EventUtil, FileUtil } from '@ohos/base';
 
 export class BillViewModel {
   // 查询某个月（'YYYY-MM'）的账单：日期新的在前，同一天内后记的在前；查询失败时返回空列表
   async loadMonth(yearMonth: string): Promise<BillData[]> {
     return BillTable.queryByMonth(yearMonth);
+  }
+
+  // 按 id 查询一笔账单；账单不存在或查询失败时返回 null
+  async loadBill(billId: number): Promise<BillData | null> {
+    return BillTable.queryById(billId);
   }
 
   // 保存账单：id 小于 0 时新增，否则按 id 修改。
@@ -20,5 +26,18 @@ export class BillViewModel {
     }
     EventUtil.emit(EventConstants.BILL_CHANGED);
     return billId;
+  }
+
+  // 删除账单：先删除数据库里的记录，再删除它的票据图片（有的话）。
+  // 成功时发出“账单有变化”事件并返回 true；记录没有删掉时返回 false，不删图片也不发事件
+  async deleteBill(context: common.Context, bill: BillData): Promise<boolean> {
+    if (await BillTable.deleteData(bill.id) !== 1) {
+      return false;
+    }
+    if (bill.imagePath.length > 0) {
+      await FileUtil.deleteReceipt(context, bill.imagePath);
+    }
+    EventUtil.emit(EventConstants.BILL_CHANGED);
+    return true;
   }
 }
