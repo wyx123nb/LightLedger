@@ -1,5 +1,5 @@
-import localUnitTest from './LocalUnit.test';
+import sampleDataBuilderTest from './SampleDataBuilder.test';
 
 export default function testsuite() {
-  localUnitTest();
+  sampleDataBuilderTest();
 }

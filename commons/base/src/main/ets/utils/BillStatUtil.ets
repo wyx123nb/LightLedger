@@ -112,12 +112,16 @@ export class BillStatUtil {
     return totals;
   }
 
-  // 预算使用百分比：0..100 的整数，超支时封顶为 100；没有预算（budgetFen <= 0）时为 0
+  // 预算使用百分比：0..100 的整数；没有预算（budgetFen <= 0）时为 0。
+  // 用完或超出预算时为 100；没用完时向下取整，如 99.5% 记为 99，不会在用完之前就显示 100
   static budgetPercent(expenseFen: number, budgetFen: number): number {
     if (budgetFen <= 0) {
       return 0;
     }
-    return Math.min(100, Math.round(expenseFen * 100 / budgetFen));
+    if (expenseFen >= budgetFen) {
+      return 100;
+    }
+    return Math.floor(expenseFen * 100 / budgetFen);
   }
 
   // 是否超支：设置了预算且支出大于预算

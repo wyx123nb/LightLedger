@@ -4,7 +4,7 @@ import { BusinessError } from '@kit.BasicServicesKit';
 import { CommonConstants } from '../constants/CommonConstants';
 import { Logger } from './Logger';
 
-// 首选项未就绪或读写失败时记录日志，读取失败或类型不符时返回默认值。
+// 读取失败或类型不符时返回默认值。写入和删除会立即保存，未初始化或操作失败时返回 false。
 export class PreferencesUtil {
   private static store: preferences.Preferences | null = null;
 
@@ -22,16 +22,16 @@ export class PreferencesUtil {
     }
   }
 
-  static async putString(key: string, value: string): Promise<void> {
-    await PreferencesUtil.putValue(key, value);
+  static async putString(key: string, value: string): Promise<boolean> {
+    return PreferencesUtil.putValue(key, value);
   }
 
-  static async putNumber(key: string, value: number): Promise<void> {
-    await PreferencesUtil.putValue(key, value);
+  static async putNumber(key: string, value: number): Promise<boolean> {
+    return PreferencesUtil.putValue(key, value);
   }
 
-  static async putBoolean(key: string, value: boolean): Promise<void> {
-    await PreferencesUtil.putValue(key, value);
+  static async putBoolean(key: string, value: boolean): Promise<boolean> {
+    return PreferencesUtil.putValue(key, value);
   }
 
   static async getString(key: string, defValue: string): Promise<string> {
@@ -49,31 +49,35 @@ export class PreferencesUtil {
     return typeof value === 'boolean' ? value : defValue;
   }
 
-  // 删除一个键并立即写入文件
-  static async delete(key: string): Promise<void> {
+  // 键不存在也视为删除成功。
+  static async delete(key: string): Promise<boolean> {
     const store: preferences.Preferences | null = PreferencesUtil.readyStore('delete');
     if (store === null) {
-      return;
+      return false;
     }
     try {
       await store.delete(key);
       await store.flush();
+      return true;
     } catch (err) {
       PreferencesUtil.logFailure('delete ' + key, err as BusinessError);
+      return false;
     }
   }
 
-  // 写入一个值并立即保存到文件
-  private static async putValue(key: string, value: preferences.ValueType): Promise<void> {
+  // 仅在写入并刷新文件后返回 true。
+  private static async putValue(key: string, value: preferences.ValueType): Promise<boolean> {
     const store: preferences.Preferences | null = PreferencesUtil.readyStore('put');
     if (store === null) {
-      return;
+      return false;
     }
     try {
       await store.put(key, value);
       await store.flush();
+      return true;
     } catch (err) {
       PreferencesUtil.logFailure('put ' + key, err as BusinessError);
+      return false;
     }
   }
 

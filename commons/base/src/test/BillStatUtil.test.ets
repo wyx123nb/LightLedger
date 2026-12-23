@@ -423,16 +423,25 @@ export default function billStatUtilTest() {
       expect(BillStatUtil.budgetPercent(0, 10000)).assertEqual(0);
       expect(BillStatUtil.budgetPercent(2500, 10000)).assertEqual(25);
       expect(BillStatUtil.budgetPercent(5000, 10000)).assertEqual(50);
-      expect(BillStatUtil.budgetPercent(10000, 10000)).assertEqual(100);
     });
 
-    it('budgetPercent_roundsToInteger', 0, () => {
+    it('budgetPercent_roundsDownToInteger', 0, () => {
+      // 向下取整：不足 1% 的部分不计
       expect(BillStatUtil.budgetPercent(3333, 10000)).assertEqual(33);
-      expect(BillStatUtil.budgetPercent(6666, 10000)).assertEqual(67);
+      expect(BillStatUtil.budgetPercent(6666, 10000)).assertEqual(66);
       expect(BillStatUtil.budgetPercent(1, 300)).assertEqual(0);
     });
 
-    it('budgetPercent_capsAtHundred', 0, () => {
+    it('budgetPercent_staysBelowHundredUntilBudgetIsReached', 0, () => {
+      // 预算还没用完时最多是 99，不会提前显示 100
+      expect(BillStatUtil.budgetPercent(9950, 10000)).assertEqual(99);
+      expect(BillStatUtil.budgetPercent(9999, 10000)).assertEqual(99);
+      expect(BillStatUtil.budgetPercent(9999999998, 9999999999)).assertEqual(99);
+    });
+
+    it('budgetPercent_isHundredOnceBudgetIsReached', 0, () => {
+      // 刚好用完预算是 100，超支时封顶为 100
+      expect(BillStatUtil.budgetPercent(10000, 10000)).assertEqual(100);
       expect(BillStatUtil.budgetPercent(10001, 10000)).assertEqual(100);
       expect(BillStatUtil.budgetPercent(15000, 10000)).assertEqual(100);
       expect(BillStatUtil.budgetPercent(9999999999, 1)).assertEqual(100);
