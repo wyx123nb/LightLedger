@@ -1,5 +1,5 @@
-import localUnitTest from './LocalUnit.test';
+import chartMathTest from './ChartMath.test';
 
 export default function testsuite() {
-  localUnitTest();
+  chartMathTest();
 }
