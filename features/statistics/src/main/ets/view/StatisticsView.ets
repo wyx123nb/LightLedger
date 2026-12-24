@@ -87,7 +87,7 @@ export struct StatisticsView {
       // 切换月份或类型后忽略旧结果。
       return;
     }
-    const shares: CategoryShare[] = BillStatUtil.categoryShares(bills, type, StatConstants.MAX_SHARES);
+    const shares: CategoryShare[] = BillStatUtil.categoryShares(bills, type, BillConstants.SHARE_MAX_COUNT);
     const values: number[] = [];
     let total: number = 0;
     for (let i = 0; i < shares.length; i++) {

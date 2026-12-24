@@ -10,6 +10,4 @@ export class StatConstants {
   static readonly X_LABEL_STEP: number = 5;
   // 当月没有该类型账单时的提示文字
   static readonly EMPTY_TEXT: string = '本月暂无数据';
-  // 分类占比最多单独展示的分类数，排在后面的合并为“其余分类”（环形图最多容纳 9 项）
-  static readonly MAX_SHARES: number = 8;
 }
