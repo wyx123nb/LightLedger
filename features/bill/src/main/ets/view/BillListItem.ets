@@ -4,6 +4,8 @@ import { BillConstants, BillData, CategoryData, CategoryModel, MoneyUtil, StyleC
 @Component
 export struct BillListItem {
   bill: BillData = new BillData();
+  // 搜索结果不按天分组，需要在备注前显示日期。
+  showDate: boolean = false;
   onItemClick: (bill: BillData) => void = () => {};
   @StorageLink('hideAmount') hideAmount: boolean = false;
   // 账单所属的分类，创建时查一次
@@ -11,6 +13,13 @@ export struct BillListItem {
 
   aboutToAppear(): void {
     this.category = CategoryModel.findById(this.bill.categoryId);
+  }
+
+  private subText(): string {
+    if (!this.showDate) {
+      return this.bill.note;
+    }
+    return this.bill.note.length > 0 ? `${this.bill.billDate} · ${this.bill.note}` : this.bill.billDate;
   }
 
   build() {
@@ -22,17 +31,18 @@ export struct BillListItem {
         .height(40)
         .borderRadius(20)
         .backgroundColor(StyleConstants.COLOR_BRAND_LIGHT)
-      // 长备注显示省略号，给右侧金额留出空间。
       Column() {
         Text(this.category.name)
           .fontSize(StyleConstants.FONT_BODY)
           .fontColor(StyleConstants.COLOR_TEXT)
-        if (this.bill.note.length > 0) {
-          Text(this.bill.note)
+        if (this.subText().length > 0) {
+          // 允许连续字母在行内截断，避免日期后的长备注全部被省略。
+          Text(this.subText())
             .fontSize(StyleConstants.FONT_SMALL)
             .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
             .maxLines(1)
             .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .wordBreak(WordBreak.BREAK_ALL)
             .margin({ top: 2 })
         }
       }

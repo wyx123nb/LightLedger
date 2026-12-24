@@ -201,5 +201,18 @@ export default function dateUtilTest() {
       expect(DateUtil.formatDateTime(new Date(2026, 0, 1, 0, 0, 0).getTime())).assertEqual('01-01 00:00');
       expect(DateUtil.formatDateTime(new Date(2026, 11, 31, 23, 59, 59).getTime())).assertEqual('12-31 23:59');
     });
+
+    it('formatFullDateTime_formatsLocalYearMonthDayHourMinute', 0, () => {
+      expect(DateUtil.formatFullDateTime(new Date(2026, 11, 4, 6, 5).getTime())).assertEqual('2026-12-04 06:05');
+      // 秒不显示，也不四舍五入到下一分钟
+      expect(DateUtil.formatFullDateTime(new Date(2026, 9, 10, 14, 30, 59).getTime())).assertEqual('2026-10-10 14:30');
+    });
+
+    it('formatFullDateTime_padsAtYearAndDayEdges', 0, () => {
+      // 1 月 1 日 0 点：月、日、时、分都要补成两位，年份不能按 UTC 算到上一年
+      expect(DateUtil.formatFullDateTime(new Date(2027, 0, 1, 0, 0, 0).getTime())).assertEqual('2027-01-01 00:00');
+      expect(DateUtil.formatFullDateTime(new Date(2026, 11, 31, 23, 59, 59).getTime())).assertEqual('2026-12-31 23:59');
+      expect(DateUtil.formatFullDateTime(new Date(2024, 1, 29, 9, 9, 9).getTime())).assertEqual('2024-02-29 09:09');
+    });
   });
 }

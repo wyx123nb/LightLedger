@@ -1,21 +1,29 @@
+import { common } from '@kit.AbilityKit';
 import { BusinessError } from '@kit.BasicServicesKit';
 import {
   BillConstants,
   BillData,
   CategoryModel,
+  CommonConfirmDialog,
   DateUtil,
+  FileUtil,
   LoadingView,
   Logger,
   MoneyUtil,
+  PermissionUtil,
   SegmentTabs,
   StyleConstants,
   TitleBar
 } from '@ohos/base';
+import { ReceiptConstants } from '../constants/ReceiptConstants';
+import { ReceiptPickResult } from '../model/ReceiptPickResult';
 import { BillViewModel } from '../viewmodel/BillViewModel';
+import { ReceiptViewModel } from '../viewmodel/ReceiptViewModel';
 import { CategoryGrid } from './CategoryGrid';
 import { DateSelectDialog } from './DateSelectDialog';
+import { ReceiptSourceDialog } from './ReceiptSourceDialog';
 
-// billId 小于 0 时新增，否则读取原账单再编辑。
+// 新增和编辑共用表单。billId 小于 0 表示新增。
 @Component
 export struct BillEditView {
   // 账单 id，-1 表示新建
@@ -28,6 +36,10 @@ export struct BillEditView {
   // 账单日期 'YYYY-MM-DD'，默认今天
   @State billDate: string = DateUtil.today();
   @State note: string = '';
+  // 票据图片的文件名，空字符串表示没有票据；保存时写入账单
+  @State imageName: string = '';
+  // 票据预览图的地址，由文件名换算得到，两者总是一起赋值
+  @State imageSrc: string = '';
   // 写入期间禁用保存按钮。
   @State isSaving: boolean = false;
   // 编辑时先读取旧值，加载完成前不显示表单。
@@ -38,16 +50,48 @@ export struct BillEditView {
   private saved: boolean = false;
   // 用户先离开页面时，保存完成后不能再执行返回。
   private disappeared: boolean = false;
-  // 编辑沿用原记录，保留 id、创建时间和票据。
+  // 编辑时沿用原记录，保留 id 和创建时间。
   private loadedBill: BillData | null = null;
+  // 记录原票据名称。保存成功前必须保留原文件，取消编辑时仍要使用。
+  private originalImageName: string = '';
+  // 申请权限、选择图片或复制文件期间禁止重复取图和保存。
+  private pickingReceipt: boolean = false;
+  // 读取示例资源、申请权限、打开系统选择器和设置都使用页面的 UIAbility 上下文。
+  private hostContext: common.UIAbilityContext | undefined = undefined;
   private viewModel: BillViewModel = new BillViewModel();
+  private receiptViewModel: ReceiptViewModel = new ReceiptViewModel();
+  // 表单的滚动控制器：换上票据后把表单滚到末尾，让预览图露出来
+  private scroller: Scroller = new Scroller();
   // 日期选择弹窗：与 billDate 双向同步，打开时以它为初始值，点“确定”后写回
   private dateDialogController: CustomDialogController = new CustomDialogController({
     builder: DateSelectDialog({ selectedDate: this.billDate })
   });
+  private receiptDialogController: CustomDialogController = new CustomDialogController({
+    builder: ReceiptSourceDialog({
+      onSelect: (source: number): void => {
+        this.pickReceipt(source);
+      }
+    })
+  });
+  private permissionDialogController: CustomDialogController = new CustomDialogController({
+    builder: CommonConfirmDialog({
+      title: '未获得相机权限',
+      message: '拍照需要相机权限。可前往“设置”为轻账本开启相机权限后重试。',
+      confirmText: '去设置',
+      onConfirm: (): void => {
+        this.openAppSettings();
+      }
+    })
+  });
 
   aboutToAppear(): void {
     Logger.info(`BillEditView aboutToAppear：billId=${this.billId}`);
+    const context: common.Context | undefined = this.getUIContext().getHostContext();
+    if (context === undefined) {
+      Logger.error('没有取到应用上下文，票据图片无法显示和修改');
+    } else {
+      this.hostContext = context as common.UIAbilityContext;
+    }
     if (this.billId >= 0) {
       this.isLoading = true;
       this.loadBill();
@@ -56,6 +100,10 @@ export struct BillEditView {
 
   aboutToDisappear(): void {
     this.disappeared = true;
+    // 未保存就离开时清理新票据。若正在保存，等结果返回再处理。
+    if (!this.saved && !this.isSaving) {
+      this.discardUnsaved(this.imageName);
+    }
   }
 
   private showToast(message: string): void {
@@ -86,6 +134,8 @@ export struct BillEditView {
       return;
     }
     this.loadedBill = bill;
+    this.originalImageName = bill.imagePath;
+    this.showReceipt(bill.imagePath);
     // 直接给类型和分类赋值不会触发分段条的 onSelect，分类不会被改回该类型的第一个
     this.billType = bill.type;
     this.categoryId = bill.categoryId;
@@ -95,10 +145,138 @@ export struct BillEditView {
     this.isLoading = false;
   }
 
+  private showReceipt(fileName: string): void {
+    const context: common.Context | undefined = this.hostContext;
+    this.imageName = fileName;
+    this.imageSrc = context === undefined ? '' : FileUtil.toImageSrc(context, fileName);
+  }
+
+  // 只有本次新选且尚未入账的文件可以丢弃。
+  private isUnsavedReceipt(fileName: string): boolean {
+    return fileName.length > 0 && fileName !== this.originalImageName;
+  }
+
+  // 替换时立即清理临时图片，原账单的票据留到保存成功后再删。
+  private async changeReceipt(fileName: string): Promise<void> {
+    const previous: string = this.imageName;
+    this.showReceipt(fileName);
+    const context: common.Context | undefined = this.hostContext;
+    if (context !== undefined && this.isUnsavedReceipt(previous)) {
+      await this.receiptViewModel.discard(context, previous);
+    }
+  }
+
+  private openSourceDialog(): void {
+    if (this.pickingReceipt || this.isSaving || this.saved) {
+      return;
+    }
+    this.receiptDialogController.open();
+  }
+
+  // 取图成功后显示预览。取消时保留原图，选择或复制出错时提示。
+  private async pickReceipt(source: number): Promise<void> {
+    if (this.pickingReceipt || this.isSaving || this.saved) {
+      return;
+    }
+    this.pickingReceipt = true;
+    let result: ReceiptPickResult = new ReceiptPickResult();
+    try {
+      result = await this.acquireReceipt(source);
+    } catch (err) {
+      const e: BusinessError = err as BusinessError;
+      Logger.error(`添加票据失败：code=${e.code}，message=${e.message}`);
+      result.failed = true;
+    } finally {
+      this.pickingReceipt = false;
+    }
+    if (this.disappeared) {
+      // 页面已关闭，丢弃刚取得的临时图片。
+      this.discardUnsaved(result.fileName);
+      return;
+    }
+    if (result.fileName.length === 0) {
+      if (result.failed) {
+        this.showToast(this.pickFailText(source, result.cameraUnavailable));
+      }
+      return;
+    }
+    await this.changeReceipt(result.fileName);
+    // 更换图片时也可能离开页面，滚动前再次检查。
+    if (!this.disappeared) {
+      this.scroller.scrollEdge(Edge.Bottom);
+    }
+  }
+
+  // 拒绝相机权限后显示说明，本次按取消处理。
+  private async acquireReceipt(source: number): Promise<ReceiptPickResult> {
+    const result: ReceiptPickResult = new ReceiptPickResult();
+    const context: common.UIAbilityContext | undefined = this.hostContext;
+    if (context === undefined) {
+      result.failed = true;
+      return result;
+    }
+    if (source === ReceiptConstants.SOURCE_GALLERY) {
+      return this.receiptViewModel.pickFromGallery(context);
+    }
+    if (source === ReceiptConstants.SOURCE_CAMERA) {
+      if (await PermissionUtil.request(context, PermissionUtil.CAMERA)) {
+        return this.receiptViewModel.takePhoto(context);
+      }
+      // 申请权限期间用户已经离开本页时，不再弹出说明弹窗
+      if (!this.disappeared) {
+        this.permissionDialogController.open();
+      }
+      return result;
+    }
+    result.fileName = await this.receiptViewModel.useSample(context);
+    result.failed = result.fileName.length === 0;
+    return result;
+  }
+
+  // 区分相机无法启动和照片未取得。
+  private pickFailText(source: number, cameraUnavailable: boolean): string {
+    if (cameraUnavailable) {
+      return '无法打开系统相机，请改用相册或示例票据';
+    }
+    if (source === ReceiptConstants.SOURCE_CAMERA) {
+      return '未获取到照片';
+    }
+    if (source === ReceiptConstants.SOURCE_GALLERY) {
+      return '未获取到图片';
+    }
+    return '添加票据失败，请重试';
+  }
+
+  // 打不开设置时提示用户手动前往。
+  private async openAppSettings(): Promise<void> {
+    const context: common.UIAbilityContext | undefined = this.hostContext;
+    if (context === undefined || !await PermissionUtil.openAppSettings(context)) {
+      this.showToast('请在 设置 > 应用和元服务 > 轻账本 中开启相机权限');
+    }
+  }
+
+  private async removeReceipt(): Promise<void> {
+    if (this.pickingReceipt || this.isSaving || this.saved) {
+      return;
+    }
+    await this.changeReceipt('');
+  }
+
+  // 只清理本次新取得的文件，确认删除成功后才记录日志。
+  private async discardUnsaved(fileName: string): Promise<void> {
+    const context: common.Context | undefined = this.hostContext;
+    if (context === undefined || !this.isUnsavedReceipt(fileName)) {
+      return;
+    }
+    if (await this.receiptViewModel.discard(context, fileName)) {
+      Logger.info(`已丢弃未保存的票据：${fileName}`);
+    }
+  }
+
   // 金额无效或写入失败时留在本页。
   private async save(): Promise<void> {
-    // 账单还没读出来时表单里不是它的内容，不能保存
-    if (this.isSaving || this.saved || this.isLoading) {
+    // 账单或票据尚未就绪时不能保存。
+    if (this.isSaving || this.saved || this.isLoading || this.pickingReceipt) {
       return;
     }
     const fen: number = MoneyUtil.parseToFen(this.amountText);
@@ -119,8 +297,15 @@ export struct BillEditView {
       bill.categoryId = this.categoryId;
       bill.note = this.note.trim();
       bill.billDate = this.billDate;
+      bill.imagePath = this.imageName;
       const billId: number = await this.viewModel.saveBill(bill);
       if (billId > 0) {
+        // 账单原有的票据被更换或移除了：保存成功后账单不再使用它，删除文件
+        const context: common.Context | undefined = this.hostContext;
+        if (context !== undefined && this.originalImageName.length > 0 &&
+          this.originalImageName !== bill.imagePath) {
+          await this.receiptViewModel.discard(context, this.originalImageName);
+        }
         this.saved = true;
         if (!this.disappeared) {
           this.getUIContext().getRouter().back();
@@ -135,6 +320,10 @@ export struct BillEditView {
     } finally {
       this.isSaving = false;
     }
+    if (this.disappeared && !this.saved) {
+      // 保存期间已离开且写入失败，清理无账单引用的新票据。
+      this.discardUnsaved(this.imageName);
+    }
   }
 
   build() {
@@ -148,7 +337,7 @@ export struct BillEditView {
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
       } else {
-        Scroll() {
+        Scroll(this.scroller) {
           Column({ space: 12 }) {
             Column() {
               SegmentTabs({
@@ -247,6 +436,48 @@ export struct BillEditView {
               }
               .width('100%')
               .height(56)
+
+              Divider()
+                .color(StyleConstants.COLOR_DIVIDER)
+              Row({ space: 8 }) {
+                Text('票据')
+                  .fontSize(StyleConstants.FONT_BODY)
+                  .fontColor(StyleConstants.COLOR_TEXT)
+                Blank()
+                Button(this.imageName.length > 0 ? '更换' : '添加票据', { type: ButtonType.Capsule })
+                  .id('edit_receipt_btn')
+                  .height(36)
+                  .fontSize(StyleConstants.FONT_SMALL)
+                  .fontColor(StyleConstants.COLOR_BRAND)
+                  .backgroundColor(StyleConstants.COLOR_BRAND_LIGHT)
+                  .onClick(() => {
+                    this.openSourceDialog();
+                  })
+                if (this.imageName.length > 0) {
+                  Button('移除', { type: ButtonType.Capsule })
+                    .id('edit_receipt_remove_btn')
+                    .height(36)
+                    .fontSize(StyleConstants.FONT_SMALL)
+                    .fontColor(StyleConstants.COLOR_EXPENSE)
+                    .backgroundColor(StyleConstants.COLOR_BG)
+                    .onClick(() => {
+                      this.removeReceipt();
+                    })
+                }
+              }
+              .width('100%')
+              .height(56)
+
+              if (this.imageName.length > 0) {
+                Image(this.imageSrc)
+                  .id('edit_receipt_image')
+                  .width('100%')
+                  .height(160)
+                  .objectFit(ImageFit.Contain)
+                  .borderRadius(8)
+                  .backgroundColor(StyleConstants.COLOR_BG)
+                  .margin({ bottom: StyleConstants.PAGE_PADDING })
+              }
             }
             .width('100%')
             .padding({ left: StyleConstants.PAGE_PADDING, right: StyleConstants.PAGE_PADDING })

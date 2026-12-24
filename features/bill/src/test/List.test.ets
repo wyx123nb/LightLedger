@@ -1,5 +1,5 @@
-import localUnitTest from './LocalUnit.test';
+import receiptNameUtilTest from './ReceiptNameUtil.test';
 
 export default function testsuite() {
-  localUnitTest();
+  receiptNameUtilTest();
 }
