@@ -1,8 +1,8 @@
 import { BusinessError } from '@kit.BasicServicesKit';
-import { BillEditParams, ConvertResult, Logger } from '@ohos/base';
-import { BillEditView } from '@ohos/bill';
+import { BillEditParams, CommonConfirmDialog, ConvertResult, Logger } from '@ohos/base';
+import { BillEditView, EditGuard } from '@ohos/bill';
 
-// 路由页负责接收换算结果，其他表单内容由 BillEditView 管理。
+// 记账页接收换算结果，统一处理表单的退出确认。
 @Entry
 @Component
 struct BillEditPage {
@@ -12,6 +12,20 @@ struct BillEditPage {
   private billId: number = -1;
   // 最近一次填入的结果时间，0 表示尚未填入。
   private lastResultTime: number = 0;
+  private guard: EditGuard = new EditGuard();
+  // 取消或点击弹窗外时保留表单。
+  private leaveDialogController: CustomDialogController = new CustomDialogController({
+    builder: CommonConfirmDialog({
+      title: '提示',
+      message: '当前内容尚未保存，确定要离开吗？',
+      confirmText: '离开',
+      onConfirm: (): void => {
+        this.confirmLeave();
+      }
+    })
+  });
+  // 关闭动画期间仍可能收到第二次点击，一次确认只能退出一页。
+  private leaveConfirmed: boolean = false;
 
   aboutToAppear(): void {
     // 返回时路由参数可能改变，账单 id 只在首次进入时读取。
@@ -44,9 +58,60 @@ struct BillEditPage {
     this.amountText = result.cnyAmount;
   }
 
+  // 返回 true 表示页面自行处理返回事件。键盘或弹窗会先处理系统返回。
+  onBackPress(): boolean {
+    const stay: boolean = this.interceptBack();
+    Logger.info(`BillEditPage onBackPress：${stay ? '留在本页' : '离开本页'}`);
+    return stay;
+  }
+
+  // 系统返回和标题栏返回共用此判断。保存中留在本页，未保存的改动需要确认。
+  private interceptBack(): boolean {
+    if (this.guard.isBusy()) {
+      return true;
+    }
+    if (this.guard.isDirty()) {
+      this.leaveConfirmed = false;
+      this.leaveDialogController.open();
+      return true;
+    }
+    return false;
+  }
+
+  private confirmLeave(): void {
+    if (this.leaveConfirmed) {
+      return;
+    }
+    this.leaveConfirmed = true;
+    this.leave();
+  }
+
+  private onTitleBack(): void {
+    if (!this.interceptBack()) {
+      this.leave();
+    }
+  }
+
+  // 退出时由视图清理没有保存的临时票据。
+  private leave(): void {
+    try {
+      this.getUIContext().getRouter().back();
+    } catch (err) {
+      const e: BusinessError = err as BusinessError;
+      Logger.error(`返回上一页失败：code=${e.code}，message=${e.message}`);
+    }
+  }
+
   build() {
     Column() {
-      BillEditView({ billId: this.billId, amountText: this.amountText })
+      BillEditView({
+        billId: this.billId,
+        amountText: this.amountText,
+        guard: this.guard,
+        onBackRequest: (): void => {
+          this.onTitleBack();
+        }
+      })
     }
     .width('100%')
     .height('100%')
