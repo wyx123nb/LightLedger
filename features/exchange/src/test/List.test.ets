@@ -1,5 +1,9 @@
-import localUnitTest from './LocalUnit.test';
+import exchangeConstantsTest from './ExchangeConstants.test';
+import rateCalculatorTest from './RateCalculator.test';
+import rateParserTest from './RateParser.test';
 
 export default function testsuite() {
-  localUnitTest();
+  exchangeConstantsTest();
+  rateParserTest();
+  rateCalculatorTest();
 }

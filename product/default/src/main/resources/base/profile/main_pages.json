@@ -3,6 +3,7 @@
     "pages/Index",
     "pages/BillEditPage",
     "pages/BillDetailPage",
-    "pages/SearchPage"
+    "pages/SearchPage",
+    "pages/CurrencyConvertPage"
   ]
 }
