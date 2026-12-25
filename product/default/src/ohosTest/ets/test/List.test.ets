@@ -1,6 +1,10 @@
+import baseUtilsTest from './BaseUtils.test';
+import billFlowTest from './BillFlow.test';
 import billTableTest from './BillTable.test';
 
-// 设备测试入口：需要系统 API、只能在真机或模拟器上运行的测试
+// 界面流程会启动应用，放在数据层和工具类测试之后。
 export default function testsuite() {
   billTableTest();
+  baseUtilsTest();
+  billFlowTest();
 }

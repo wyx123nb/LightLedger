@@ -10,6 +10,8 @@ const FIRST_TEST_DATE: string = '2098-12-31';
 const LAST_TEST_DATE: string = '2099-02-01';
 // 测试账单统一使用的创建时间（2099-01-01 的毫秒时间戳）
 const TEST_CREATE_TIME: number = 4070908800000;
+// 没有备注的测试行带不上备注标记，它们的日期都在这个月份里，创建时间都是 TEST_CREATE_TIME
+const UNMARKED_ROW_MONTH: string = '2099-01';
 const TABLE: TableConfig = CommonConstants.BILL_TABLE;
 
 // 测试框架提供的应用上下文，交给 BillTable.init 使用
@@ -28,13 +30,17 @@ const openStore = async (): Promise<relationalStore.RdbStore> => {
 // 按备注前缀和日期范围清理带标记的测试账单。
 const removeTestRows = async (): Promise<void> => {
   const store: relationalStore.RdbStore = await openStore();
-  const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(TABLE.tableName);
+  const marked: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(TABLE.tableName);
   // GLOB 区分大小写，且其中的下划线不是通配符
-  predicates.glob('note', NOTE_PREFIX + '*').between('billDate', FIRST_TEST_DATE, LAST_TEST_DATE);
-  await store.delete(predicates);
+  marked.glob('note', NOTE_PREFIX + '*').between('billDate', FIRST_TEST_DATE, LAST_TEST_DATE);
+  await store.delete(marked);
+  // 无备注的测试行须同时匹配创建时间和测试日期，避免误删其他账单。
+  const unmarked: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(TABLE.tableName);
+  unmarked.equalTo('createTime', TEST_CREATE_TIME).like('billDate', UNMARKED_ROW_MONTH + '-%');
+  await store.delete(unmarked);
 };
 
-// 按 id 删除一行：没有备注的测试行带不上 uitest_ 标记，只能这样单独删除
+// 无备注的测试行在用例结束时按 id 单独删除。
 const removeRow = async (id: number): Promise<void> => {
   const store: relationalStore.RdbStore = await openStore();
   const predicates: relationalStore.RdbPredicates = new relationalStore.RdbPredicates(TABLE.tableName);
@@ -94,7 +100,7 @@ function fieldsOf(bill: BillData): string {
     bill.imagePath, bill.createTime.toString()].join('|');
 }
 
-// 是否为本测试创建的账单，判断条件与 removeTestRows 的删除条件一致
+// 此处的条件应与清理带标记账单时一致。
 function isTestRow(bill: BillData): boolean {
   return bill.note.startsWith(NOTE_PREFIX) && bill.billDate >= FIRST_TEST_DATE && bill.billDate <= LAST_TEST_DATE;
 }
