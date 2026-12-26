@@ -3,6 +3,7 @@ export { RouterUrls } from './src/main/ets/constants/RouterUrls';
 export { BillConstants } from './src/main/ets/constants/BillConstants';
 export { EventConstants } from './src/main/ets/constants/EventConstants';
 export { CommonConstants } from './src/main/ets/constants/CommonConstants';
+// 设备测试使用表配置核对数据库结构。
 export { TableConfig } from './src/main/ets/model/TableConfig';
 export { BillData } from './src/main/ets/model/BillData';
 export { CategoryData } from './src/main/ets/model/CategoryData';
@@ -13,6 +14,7 @@ export { HttpResult } from './src/main/ets/model/HttpResult';
 export { DateUtil } from './src/main/ets/utils/DateUtil';
 export { MoneyUtil } from './src/main/ets/utils/MoneyUtil';
 export { BillStatUtil } from './src/main/ets/utils/BillStatUtil';
+// Rdb 供设备测试直接核对数据，业务模块通过 BillTable 访问。
 export { Rdb } from './src/main/ets/database/Rdb';
 export { BillTable } from './src/main/ets/database/tables/BillTable';
 export { PreferencesUtil } from './src/main/ets/utils/PreferencesUtil';

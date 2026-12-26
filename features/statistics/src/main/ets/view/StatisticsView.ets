@@ -59,7 +59,7 @@ export struct StatisticsView {
     Logger.info('StatisticsView aboutToAppear');
     EventUtil.on(EventConstants.BILL_CHANGED, this.billChangedCallback);
     EventUtil.on(EventConstants.SETTING_CHANGED, this.settingChangedCallback);
-    // 视图创建后加载一次，不依赖页签是否已经可见。
+    // 首次打开统计页时加载，切换页签后保留视图，后续通过事件刷新。
     this.loadData();
   }
 
@@ -261,7 +261,7 @@ export struct StatisticsView {
             .margin({ left: 8 })
           Text(MoneyUtil.mask(MoneyUtil.format(share.amount), this.hideAmount))
             .maxFontSize(StyleConstants.FONT_BODY)
-            .minFontSize(StatConstants.AMOUNT_MIN_FONT)
+            .minFontSize(StyleConstants.AMOUNT_MIN_FONT)
             .maxLines(1)
             .fontWeight(FontWeight.Medium)
             .fontColor(StyleConstants.COLOR_TEXT)
@@ -337,7 +337,7 @@ export struct StatisticsView {
                   .valueColors(StyleConstants.CHART_COLORS)
                 Text(this.totalText())
                   .maxFontSize(StatConstants.PANEL_TEXT_MAX_FONT)
-                  .minFontSize(StatConstants.AMOUNT_MIN_FONT)
+                  .minFontSize(StyleConstants.AMOUNT_MIN_FONT)
                   .maxLines(1)
                   .fontWeight(FontWeight.Bold)
                   .fontColor(StyleConstants.COLOR_TEXT)

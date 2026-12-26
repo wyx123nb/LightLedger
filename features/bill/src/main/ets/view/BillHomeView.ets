@@ -46,7 +46,7 @@ struct DayHeaderView {
       // 金额过长时缩小字号，避免数字被截断。
       Text(this.totalText())
         .maxFontSize(StyleConstants.FONT_SMALL)
-        .minFontSize(9)
+        .minFontSize(StyleConstants.AMOUNT_MIN_FONT)
         .maxLines(1)
         .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
         .textAlign(TextAlign.End)
@@ -236,7 +236,7 @@ export struct BillHomeView {
           Text(this.budgetStatusText())
             .id('home_budget_status_text')
             .maxFontSize(StyleConstants.FONT_SMALL)
-            .minFontSize(9)
+            .minFontSize(StyleConstants.AMOUNT_MIN_FONT)
             .maxLines(1)
             .fontColor(this.isOverBudget() ? StyleConstants.COLOR_EXPENSE : StyleConstants.COLOR_TEXT_SECONDARY)
             .textAlign(TextAlign.End)

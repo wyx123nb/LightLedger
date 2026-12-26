@@ -413,7 +413,7 @@ export struct BillEditView {
                 TextInput({ text: this.amountText, placeholder: '0.00' })
                   .id('edit_amount_input')
                   .type(InputType.NUMBER_DECIMAL)
-                  .maxLength(11)
+                  .maxLength(BillConstants.AMOUNT_INPUT_MAX_LENGTH)
                   .fontSize(StyleConstants.FONT_AMOUNT)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(this.billType === BillConstants.TYPE_INCOME ?

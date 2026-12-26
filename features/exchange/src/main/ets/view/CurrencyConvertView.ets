@@ -225,7 +225,7 @@ export struct CurrencyConvertView {
                 TextInput({ text: this.foreignText, placeholder: '请输入外币金额' })
                   .id('convert_amount_input')
                   .type(InputType.NUMBER_DECIMAL)
-                  .maxLength(11)
+                  .maxLength(BillConstants.AMOUNT_INPUT_MAX_LENGTH)
                   .fontSize(StyleConstants.FONT_TITLE)
                   .fontWeight(FontWeight.Medium)
                   .fontColor(StyleConstants.COLOR_TEXT)

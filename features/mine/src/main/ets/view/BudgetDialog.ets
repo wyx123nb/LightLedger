@@ -1,4 +1,4 @@
-import { StyleConstants } from '@ohos/base';
+import { BillConstants, StyleConstants } from '@ohos/base';
 
 // 弹窗提交输入文本，调用方负责校验和保存。校验失败时保持弹窗打开。
 @CustomDialog
@@ -17,7 +17,7 @@ export struct BudgetDialog {
       TextInput({ text: this.budgetText, placeholder: '请输入预算金额' })
         .id('budget_input')
         .type(InputType.NUMBER_DECIMAL)
-        .maxLength(11)
+        .maxLength(BillConstants.AMOUNT_INPUT_MAX_LENGTH)
         .fontSize(StyleConstants.FONT_BODY)
         .fontColor(StyleConstants.COLOR_TEXT)
         .placeholderColor(StyleConstants.COLOR_TEXT_SECONDARY)

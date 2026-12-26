@@ -1,5 +1,6 @@
 import { BusinessError, Callback, emitter } from '@kit.BasicServicesKit';
 import {
+  BillConstants,
   CommonConstants,
   DateUtil,
   EventConstants,
@@ -40,7 +41,7 @@ export struct ExchangeView {
   aboutToAppear(): void {
     Logger.info('ExchangeView aboutToAppear');
     EventUtil.on(EventConstants.RATE_CACHE_CLEARED, this.cacheClearedCallback);
-    // 视图可能在显示前创建，加载结果只写入页面，不弹提示。
+    // 首次切到汇率页时创建视图并加载一次，切换页签会保留视图。结果只显示在页面上。
     this.loadRates(false);
   }
 
@@ -157,7 +158,7 @@ export struct ExchangeView {
       // 换算结果占满剩余宽度并靠右；数字很长、一行放不下时自动缩小字号，不截断数字
       Text(this.convertedText(item.rate))
         .maxFontSize(StyleConstants.FONT_BODY)
-        .minFontSize(9)
+        .minFontSize(StyleConstants.AMOUNT_MIN_FONT)
         .maxLines(1)
         .fontWeight(FontWeight.Medium)
         .fontColor(StyleConstants.COLOR_TEXT)
@@ -182,7 +183,7 @@ export struct ExchangeView {
           TextInput({ text: this.cnyText, placeholder: '0.00' })
             .id('rate_cny_input')
             .type(InputType.NUMBER_DECIMAL)
-            .maxLength(11)
+            .maxLength(BillConstants.AMOUNT_INPUT_MAX_LENGTH)
             .fontSize(StyleConstants.FONT_TITLE)
             .fontWeight(FontWeight.Medium)
             .fontColor(StyleConstants.COLOR_TEXT)

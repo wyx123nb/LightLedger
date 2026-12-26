@@ -33,6 +33,4 @@ export class StatConstants {
   static readonly SHARE_ROW_HEIGHT: number = 64;
   static readonly SHARE_ICON_SIZE: number = 40;
   static readonly SHARE_ICON_FONT: number = 22;
-  // 金额过长时可缩小到的最小字号。
-  static readonly AMOUNT_MIN_FONT: number = 9;
 }

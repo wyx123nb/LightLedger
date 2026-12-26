@@ -27,4 +27,6 @@ export class StyleConstants {
   static readonly FONT_BODY: number = 16;
   static readonly FONT_SMALL: number = 13;
   static readonly FONT_AMOUNT: number = 32;
+  // 金额过长时允许缩小到的最小字号。
+  static readonly AMOUNT_MIN_FONT: number = 9;
 }
