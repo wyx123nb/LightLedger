@@ -9,7 +9,7 @@ export class BillConstants {
   static readonly MAX_AMOUNT_FEN: number = 9999999999;
   // 备注最大字数
   static readonly NOTE_MAX_LENGTH: number = 30;
-  // 分类占比最多单独展示的分类数，其余合并为一项
+  // DataPanel 最多显示 9 段，配色也有 9 种。单列前 8 类，给其余分类留一段。
   static readonly SHARE_MAX_COUNT: number = 8;
   // 合并项“其余分类”的 id、名称与图标
   static readonly REST_SHARE_ID: number = -1;

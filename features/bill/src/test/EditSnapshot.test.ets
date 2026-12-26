@@ -67,6 +67,15 @@ export default function editSnapshotTest() {
       expect(first.sameAs(second)).assertFalse();
     });
 
+    it('sameAs_receiptReplacedByAnotherMakesThemDiffer', 0, () => {
+      const first: EditSnapshot = filledSnapshot();
+      const second: EditSnapshot = filledSnapshot();
+      expect(first.sameAs(second)).assertTrue();
+      // 两份都有票据，仅文件名不同。
+      second.imageName = 'receipt_1796347799999.png';
+      expect(first.sameAs(second)).assertFalse();
+    });
+
     it('sameAs_valueChangedAndChangedBackIsTheSameAgain', 0, () => {
       const initial: EditSnapshot = filledSnapshot();
       const current: EditSnapshot = filledSnapshot();

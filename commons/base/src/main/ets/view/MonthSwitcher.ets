@@ -10,9 +10,8 @@ export struct MonthSwitcher {
   lightStyle: boolean = false;
   onMonthChange: (yearMonth: string) => void = () => {};
 
-  // 是否还有下一月：早于本月才有（'YYYY-MM' 位数固定，可直接按字符串比较）
   private hasNext(): boolean {
-    return this.yearMonth < DateUtil.currentYearMonth();
+    return DateUtil.hasNextMonth(this.yearMonth, DateUtil.currentYearMonth());
   }
 
   private contentColor(): ResourceColor {

@@ -3,9 +3,13 @@ export class ChartPoint {
   y: number = 0;
 }
 
+// 计算趋势图坐标、纵轴标签和分类进度。
 export class ChartMath {
   // 无数据或金额较小时，纵轴上限仍至少为 100。
   private static readonly MIN_NICE_MAX: number = 100;
+  private static readonly WAN: number = 10000;
+  private static readonly YI: number = 100000000;
+  private static readonly MIN_BAR_VALUE: number = 1;
 
   // 数组里的最大值；空数组返回 0
   static maxOf(values: number[]): number {
@@ -39,6 +43,28 @@ export class ChartMath {
     return maxValue <= base * 2 ? base * 2 : base * 5;
   }
 
+  // 万元以下显示整数元，达到万或亿时换算单位，最多保留一位小数。
+  static axisLabel(value: number): string {
+    const rounded: number = Math.round(value);
+    if (rounded < ChartMath.WAN) {
+      return rounded.toString();
+    }
+    // 按万舍入后达到一亿时改用亿。
+    const wanTenths: number = Math.round(rounded * 10 / ChartMath.WAN);
+    if (wanTenths < ChartMath.YI * 10 / ChartMath.WAN) {
+      return ChartMath.tenthsText(wanTenths) + '万';
+    }
+    return ChartMath.tenthsText(Math.round(rounded * 10 / ChartMath.YI)) + '亿';
+  }
+
+  // 进度条只显示整数。分类有金额时至少画出一格，避免小于 1% 的占比消失。
+  static barValue(percent: number, amount: number): number {
+    if (amount > 0 && percent < ChartMath.MIN_BAR_VALUE) {
+      return ChartMath.MIN_BAR_VALUE;
+    }
+    return percent;
+  }
+
   // 把一组数值换算成画布上的点，每个值一个点。
   // width、height 是画布的宽高，left、top、right、bottom 是绘图区四周的留白；
   // x 从绘图区左端到右端均匀分布（只有一个值时在左端），y 按数值占 maxValue 的比例落在绘图区内：
@@ -61,5 +87,12 @@ export class ChartMath {
       points.push(point);
     }
     return points;
+  }
+
+  // 去掉末尾的 .0，如 15 写成 1.5，20 写成 2。
+  private static tenthsText(tenths: number): string {
+    const whole: number = Math.floor(tenths / 10);
+    const fraction: number = tenths - whole * 10;
+    return fraction === 0 ? whole.toString() : whole.toString() + '.' + fraction.toString();
   }
 }

@@ -8,6 +8,17 @@ export class MoneyUtil {
   // 非法：空串、含数字和小数点以外的字符、多于一个小数点、以小数点开头、小数超过两位、超过金额上限
   // 注意 '0' 解析为 0，是否允许 0 由调用方决定
   static parseToFen(text: string): number {
+    const fen: number = MoneyUtil.parseUnlimited(text);
+    return fen > BillConstants.MAX_AMOUNT_FEN ? MoneyUtil.INVALID_FEN : fen;
+  }
+
+  // 单独识别格式正确但数值超限的金额。
+  static isAboveMax(text: string): boolean {
+    return MoneyUtil.parseUnlimited(text) > BillConstants.MAX_AMOUNT_FEN;
+  }
+
+  // 这里只检查格式。极大金额可能失去精度，调用方先与上限比较再使用。
+  private static parseUnlimited(text: string): number {
     const value: string = text.trim();
     let dotCount: number = 0;
     for (let i = 0; i < value.length; i++) {
@@ -30,8 +41,7 @@ export class MoneyUtil {
     }
     // 元和分各自按整数解析再相加，不做浮点乘法；小数部分先补足两位（'5' -> '50'）
     const cents: number = parseInt((centText + '00').substring(0, 2), 10);
-    const fen: number = parseInt(yuanText, 10) * 100 + cents;
-    return fen > BillConstants.MAX_AMOUNT_FEN ? MoneyUtil.INVALID_FEN : fen;
+    return parseInt(yuanText, 10) * 100 + cents;
   }
 
   // 分 -> 不带千分位的金额文本，如 1250 -> '12.50'，可回填到输入框

@@ -117,6 +117,53 @@ export default function moneyUtilTest() {
       expect(MoneyUtil.parseToFen('12.500')).assertEqual(-1);
     });
 
+    it('isAboveMax_wellFormedAmountAboveTheLimit', 0, () => {
+      expect(MoneyUtil.isAboveMax('100000000')).assertTrue();
+      expect(MoneyUtil.isAboveMax('100000000.00')).assertTrue();
+      expect(MoneyUtil.isAboveMax('100000000.')).assertTrue();
+      // 预算输入框最多能输入 11 位
+      expect(MoneyUtil.isAboveMax('99999999999')).assertTrue();
+      // 位数多到超出 number 表示范围
+      expect(MoneyUtil.isAboveMax('9'.repeat(400))).assertTrue();
+    });
+
+    it('isAboveMax_trimsWhitespaceLikeParseToFen', 0, () => {
+      expect(MoneyUtil.isAboveMax(' 100000000 ')).assertTrue();
+      expect(MoneyUtil.isAboveMax(' 99999999.99 ')).assertFalse();
+    });
+
+    it('isAboveMax_amountUpToTheLimitIsNotAbove', 0, () => {
+      expect(MoneyUtil.isAboveMax('99999999.99')).assertFalse();
+      expect(MoneyUtil.isAboveMax('99999999')).assertFalse();
+      expect(MoneyUtil.isAboveMax('5000')).assertFalse();
+      expect(MoneyUtil.isAboveMax('12.5')).assertFalse();
+      expect(MoneyUtil.isAboveMax('0')).assertFalse();
+    });
+
+    it('isAboveMax_malformedTextIsNotAbove', 0, () => {
+      // 即使数值超限，格式错误的输入也不归为金额过大。
+      expect(MoneyUtil.isAboveMax('')).assertFalse();
+      expect(MoneyUtil.isAboveMax('   ')).assertFalse();
+      expect(MoneyUtil.isAboveMax('100000000.123')).assertFalse();
+      expect(MoneyUtil.isAboveMax('100000000.0.0')).assertFalse();
+      expect(MoneyUtil.isAboveMax('.99999999999')).assertFalse();
+      expect(MoneyUtil.isAboveMax('100000000a')).assertFalse();
+      expect(MoneyUtil.isAboveMax('-100000000')).assertFalse();
+      expect(MoneyUtil.isAboveMax('1e30')).assertFalse();
+    });
+
+    it('isAboveMax_onlyTextRejectedByParseToFenCanBeAbove', 0, () => {
+      // 超限的金额不能通过 parseToFen。
+      const samples: string[] = ['0', '12.5', '99999999.99', '100000000', '99999999999', '1.234', '', 'abc'];
+      const expected: string[] = ['no', 'no', 'no', 'above', 'above', 'no', 'no', 'no'];
+      const actual: string[] = [];
+      for (let i = 0; i < samples.length; i++) {
+        const above: boolean = MoneyUtil.isAboveMax(samples[i]);
+        actual.push(above && MoneyUtil.parseToFen(samples[i]) >= 0 ? 'conflict' : (above ? 'above' : 'no'));
+      }
+      expect(actual.join(',')).assertEqual(expected.join(','));
+    });
+
     it('fenToText_keepsTwoDecimalsWithoutSeparator', 0, () => {
       expect(MoneyUtil.fenToText(0)).assertEqual('0.00');
       expect(MoneyUtil.fenToText(5)).assertEqual('0.05');

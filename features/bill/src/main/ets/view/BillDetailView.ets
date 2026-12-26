@@ -19,6 +19,7 @@ import {
   StyleConstants,
   TitleBar
 } from '@ohos/base';
+import { ReceiptConstants } from '../constants/ReceiptConstants';
 import { BillViewModel } from '../viewmodel/BillViewModel';
 import { ReceiptViewModel } from '../viewmodel/ReceiptViewModel';
 
@@ -271,7 +272,7 @@ export struct BillDetailView {
                   .id('detail_receipt_image')
                   .width('100%')
                   .objectFit(ImageFit.Contain)
-                  .borderRadius(8)
+                  .borderRadius(ReceiptConstants.IMAGE_RADIUS)
               }
               .width('100%')
               .alignItems(HorizontalAlign.Start)
@@ -300,7 +301,7 @@ export struct BillDetailView {
                 this.deleteDialogController.open();
               }
             })
-          // SaveButton 使用系统图标和文字。控件不支持外边距，由外层 Row 留出间距。
+          // 系统 SaveButton 显示“保存至图库”，高度与删除按钮一致。控件不支持外边距，由外层 Row 留出间距。
           if (this.imageSrc.length > 0) {
             Row() {
               SaveButton({
@@ -309,6 +310,7 @@ export struct BillDetailView {
                 buttonType: ButtonType.Capsule
               })
                 .id('detail_save_gallery_btn')
+                .height(48)
                 .onClick((event: ClickEvent, result: SaveButtonOnClickResult, error?: BusinessError<void>) => {
                   this.saveToGallery(result, error);
                 })

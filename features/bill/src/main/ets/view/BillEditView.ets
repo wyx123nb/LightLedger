@@ -34,7 +34,7 @@ export struct BillEditView {
   // 金额输入框的文本，由页面持有并与这里双向同步
   @Link amountText: string;
   guard: EditGuard = new EditGuard();
-  // 标题栏返回也由页面统一处理。
+  // 启用 customBack 后标题栏不再自行返回，页面必须传入回调。
   onBackRequest: () => void = () => {};
   // 分类网格共用类型和分类。支出、收入分别对应下标 0 和 1。
   @Provide billType: number = BillConstants.TYPE_EXPENSE;
@@ -389,8 +389,9 @@ export struct BillEditView {
         .layoutWeight(1)
         .justifyContent(FlexAlign.Center)
       } else {
+        // 缩减表单纵向间距，让票据栏在首屏完整显示。
         Scroll(this.scroller) {
-          Column({ space: 12 }) {
+          Column({ space: 8 }) {
             Column() {
               SegmentTabs({
                 labels: ['支出', '收入'],
@@ -435,7 +436,7 @@ export struct BillEditView {
                   })
               }
               .width('100%')
-              .margin({ top: 12 })
+              .margin({ top: 8 })
             }
             .width('100%')
             .padding(StyleConstants.PAGE_PADDING)
@@ -446,7 +447,7 @@ export struct BillEditView {
               Text('分类')
                 .fontSize(StyleConstants.FONT_SMALL)
                 .fontColor(StyleConstants.COLOR_TEXT_SECONDARY)
-                .margin({ bottom: 12 })
+                .margin({ bottom: 8 })
               CategoryGrid()
             }
             .width('100%')
@@ -534,9 +535,9 @@ export struct BillEditView {
                 Image(this.imageSrc)
                   .id('edit_receipt_image')
                   .width('100%')
-                  .height(160)
+                  .height(ReceiptConstants.PREVIEW_HEIGHT)
                   .objectFit(ImageFit.Contain)
-                  .borderRadius(8)
+                  .borderRadius(ReceiptConstants.IMAGE_RADIUS)
                   .backgroundColor(StyleConstants.COLOR_BG)
                   .margin({ bottom: StyleConstants.PAGE_PADDING })
               }

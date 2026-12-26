@@ -89,6 +89,50 @@ export default function dateUtilTest() {
       expect(DateUtil.addMonth('2026-11', 14)).assertEqual('2028-01');
     });
 
+    it('hasNextMonth_monthBeforeCurrentMonthHasNext', 0, () => {
+      expect(DateUtil.hasNextMonth('2026-11', '2026-12')).assertTrue();
+      expect(DateUtil.hasNextMonth('2026-01', '2026-12')).assertTrue();
+      expect(DateUtil.hasNextMonth('2020-05', '2026-12')).assertTrue();
+    });
+
+    it('hasNextMonth_currentMonthHasNoNext', 0, () => {
+      expect(DateUtil.hasNextMonth('2026-12', '2026-12')).assertFalse();
+      expect(DateUtil.hasNextMonth('2026-01', '2026-01')).assertFalse();
+    });
+
+    it('hasNextMonth_monthAfterCurrentMonthHasNoNext', 0, () => {
+      expect(DateUtil.hasNextMonth('2026-12', '2026-11')).assertFalse();
+      expect(DateUtil.hasNextMonth('2027-01', '2026-12')).assertFalse();
+      expect(DateUtil.hasNextMonth('2030-06', '2026-12')).assertFalse();
+    });
+
+    it('hasNextMonth_comparesYearBeforeMonth', 0, () => {
+      // 跨年：去年 12 月早于今年 1 月，尽管只看月份的话 12 比 1 大
+      expect(DateUtil.hasNextMonth('2025-12', '2026-01')).assertTrue();
+      expect(DateUtil.hasNextMonth('2026-01', '2025-12')).assertFalse();
+      expect(DateUtil.hasNextMonth('2025-11', '2026-02')).assertTrue();
+      expect(DateUtil.hasNextMonth('2026-02', '2025-11')).assertFalse();
+    });
+
+    it('hasNextMonth_comparesMonthsByValue', 0, () => {
+      expect(DateUtil.hasNextMonth('2026-09', '2026-10')).assertTrue();
+      expect(DateUtil.hasNextMonth('2026-10', '2026-09')).assertFalse();
+    });
+
+    it('hasNextMonth_nextMonthIsNeverAfterCurrentMonth', 0, () => {
+      // 逐月检查本月前后各两年，记录切换规则与下月日期不符的月份。
+      const current: string = '2026-06';
+      const wrong: string[] = [];
+      for (let delta = -24; delta <= 24; delta++) {
+        const yearMonth: string = DateUtil.addMonth(current, delta);
+        const nextIsNotLater: boolean = DateUtil.addMonth(yearMonth, 1) <= current;
+        if (DateUtil.hasNextMonth(yearMonth, current) !== nextIsNotLater) {
+          wrong.push(yearMonth);
+        }
+      }
+      expect(wrong.join(',')).assertEqual('');
+    });
+
     it('daysInMonth_leapYearFebruaryHas29', 0, () => {
       expect(DateUtil.daysInMonth('2024-02')).assertEqual(29);
       expect(DateUtil.daysInMonth('2028-02')).assertEqual(29);

@@ -240,5 +240,108 @@ export default function chartMathTest() {
       const points: ChartPoint[] = pointsOf([300, -50, 200], 200);
       expect(ys(points)).assertEqual('12,176,12');
     });
+
+    it('axisLabel_belowTenThousandIsThePlainInteger', 0, () => {
+      expect(ChartMath.axisLabel(0)).assertEqual('0');
+      expect(ChartMath.axisLabel(25)).assertEqual('25');
+      expect(ChartMath.axisLabel(100)).assertEqual('100');
+      expect(ChartMath.axisLabel(2500)).assertEqual('2500');
+      expect(ChartMath.axisLabel(7500)).assertEqual('7500');
+      expect(ChartMath.axisLabel(9999)).assertEqual('9999');
+    });
+
+    it('axisLabel_fromTenThousandCountsInWan', 0, () => {
+      expect(ChartMath.axisLabel(10000)).assertEqual('1万');
+      expect(ChartMath.axisLabel(15000)).assertEqual('1.5万');
+      expect(ChartMath.axisLabel(25000)).assertEqual('2.5万');
+      expect(ChartMath.axisLabel(50000)).assertEqual('5万');
+      expect(ChartMath.axisLabel(125000)).assertEqual('12.5万');
+      expect(ChartMath.axisLabel(1000000)).assertEqual('100万');
+      expect(ChartMath.axisLabel(25000000)).assertEqual('2500万');
+      expect(ChartMath.axisLabel(99990000)).assertEqual('9999万');
+    });
+
+    it('axisLabel_fromHundredMillionCountsInYi', 0, () => {
+      expect(ChartMath.axisLabel(100000000)).assertEqual('1亿');
+      expect(ChartMath.axisLabel(150000000)).assertEqual('1.5亿');
+      expect(ChartMath.axisLabel(200000000)).assertEqual('2亿');
+      expect(ChartMath.axisLabel(2500000000)).assertEqual('25亿');
+      expect(ChartMath.axisLabel(5000000000)).assertEqual('50亿');
+    });
+
+    it('axisLabel_dropsTrailingZeroDecimal', 0, () => {
+      // 小数部分是 0 时只写整数：不出现 '1.0万'、'2.0亿'
+      expect(ChartMath.axisLabel(20000)).assertEqual('2万');
+      expect(ChartMath.axisLabel(100000)).assertEqual('10万');
+      expect(ChartMath.axisLabel(300000000)).assertEqual('3亿');
+      expect(ChartMath.axisLabel(1000000000)).assertEqual('10亿');
+    });
+
+    it('axisLabel_keepsOneDecimalRoundedHalfUp', 0, () => {
+      // 只保留一位小数，四舍五入
+      expect(ChartMath.axisLabel(12400)).assertEqual('1.2万');
+      expect(ChartMath.axisLabel(12500)).assertEqual('1.3万');
+      expect(ChartMath.axisLabel(37500)).assertEqual('3.8万');
+      expect(ChartMath.axisLabel(11500)).assertEqual('1.2万');
+      expect(ChartMath.axisLabel(125000000)).assertEqual('1.3亿');
+      expect(ChartMath.axisLabel(375000000)).assertEqual('3.8亿');
+    });
+
+    it('axisLabel_switchesToYiWhenRoundingReachesTenThousandWan', 0, () => {
+      // 差一点到 1 亿的数按万四舍五入后会成为“10000万”，这时改用亿
+      expect(ChartMath.axisLabel(99999499)).assertEqual('9999.9万');
+      expect(ChartMath.axisLabel(99999500)).assertEqual('1亿');
+      expect(ChartMath.axisLabel(99999999)).assertEqual('1亿');
+    });
+
+    it('axisLabel_roundsToWholeNumberBelowTenThousand', 0, () => {
+      // 一万以下只写整数；四舍五入后到了一万就改用万
+      expect(ChartMath.axisLabel(12.5)).assertEqual('13');
+      expect(ChartMath.axisLabel(0.4)).assertEqual('0');
+      expect(ChartMath.axisLabel(9999.4)).assertEqual('9999');
+      expect(ChartMath.axisLabel(9999.5)).assertEqual('1万');
+    });
+
+    it('axisLabel_labelsOfNiceAxes', 0, () => {
+      // 纵轴上限取“整齐”数时五条横线上的文字：最大值分别为 80、8500、12000、30000 元和 1 亿元
+      const samples: number[] = [80, 8500, 12000, 30000, 100000012.33];
+      const labels: string[] = [];
+      for (let i = 0; i < samples.length; i++) {
+        const axisMax: number = ChartMath.niceMax(samples[i]);
+        const row: string[] = [];
+        for (let line = 0; line <= StatConstants.GRID_LINES; line++) {
+          row.push(ChartMath.axisLabel(axisMax * line / StatConstants.GRID_LINES));
+        }
+        labels.push(row.join(','));
+      }
+      expect(labels[0]).assertEqual('0,25,50,75,100');
+      expect(labels[1]).assertEqual('0,2500,5000,7500,1万');
+      expect(labels[2]).assertEqual('0,5000,1万,1.5万,2万');
+      expect(labels[3]).assertEqual('0,1.3万,2.5万,3.8万,5万');
+      expect(labels[4]).assertEqual('0,5000万,1亿,1.5亿,2亿');
+    });
+
+    it('barValue_shareOfOnePercentOrMoreKeepsItsPercent', 0, () => {
+      expect(ChartMath.barValue(70.1, 180000)).assertEqual(70.1);
+      expect(ChartMath.barValue(1.9, 5000)).assertEqual(1.9);
+      expect(ChartMath.barValue(1, 100)).assertEqual(1);
+      expect(ChartMath.barValue(100, 999)).assertEqual(100);
+    });
+
+    it('barValue_nonZeroShareBelowOnePercentGetsOne', 0, () => {
+      // 进度条忽略小数，非零金额需保留一格。
+      expect(ChartMath.barValue(0.9, 3050)).assertEqual(1);
+      expect(ChartMath.barValue(0.1, 3050)).assertEqual(1);
+    });
+
+    it('barValue_shareRoundedToZeroPercentStillGetsOne', 0, () => {
+      // 占比可能舍入为 0.0%，仍应显示一格。
+      expect(ChartMath.barValue(0, 3050)).assertEqual(1);
+      expect(ChartMath.barValue(0, 1)).assertEqual(1);
+    });
+
+    it('barValue_zeroAmountGivesEmptyBar', 0, () => {
+      expect(ChartMath.barValue(0, 0)).assertEqual(0);
+    });
   });
 }

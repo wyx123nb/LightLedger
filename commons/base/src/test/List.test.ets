@@ -1,3 +1,4 @@
+import billConstantsTest from './BillConstants.test';
 import billStatUtilTest from './BillStatUtil.test';
 import categoryModelTest from './CategoryModel.test';
 import dateUtilTest from './DateUtil.test';
@@ -8,4 +9,5 @@ export default function testsuite() {
   moneyUtilTest();
   categoryModelTest();
   billStatUtilTest();
+  billConstantsTest();
 }
