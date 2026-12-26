@@ -6,7 +6,7 @@ import { BillTable, CommonConstants, Logger, PreferencesUtil, RouterUrls } from 
 export default class EntryAbility extends UIAbility {
   // 已切换为全屏布局的主窗口；为 null 表示仍是系统默认窗口（开关关闭或设置失败）
   private mainWindow: window.Window | null = null;
-  // 保存监听回调的引用，取消时要传入同一函数。
+  // 避让区域变化时重新读取上下边距。主窗口销毁时监听已失效，再调用 off 会报 1300002。
   private avoidAreaCallback: Callback<window.AvoidAreaOptions> = (options: window.AvoidAreaOptions): void => {
     if (this.mainWindow !== null) {
       this.updateAvoidArea(this.mainWindow);
@@ -32,14 +32,7 @@ export default class EntryAbility extends UIAbility {
   }
 
   onWindowStageDestroy(): void {
-    // 主窗口可能已经销毁，监听也随之失效。此时取消监听的异常只记日志。
-    if (this.mainWindow !== null) {
-      try {
-        this.mainWindow.off('avoidAreaChange', this.avoidAreaCallback);
-      } catch (err) {
-        EntryAbility.logFailure('取消监听避让区域变化', err as BusinessError);
-      }
-    }
+    // 销毁回调中只清除窗口引用。
     this.mainWindow = null;
     Logger.info('EntryAbility onWindowStageDestroy');
   }

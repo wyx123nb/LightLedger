@@ -43,18 +43,18 @@ export class ChartMath {
     return maxValue <= base * 2 ? base * 2 : base * 5;
   }
 
-  // 万元以下显示整数元，达到万或亿时换算单位，最多保留一位小数。
+  // 万元以下显示整数元，万和亿最多保留两位小数。上限 5 万四等分时需要准确显示 1.25 万和 3.75 万。
   static axisLabel(value: number): string {
     const rounded: number = Math.round(value);
     if (rounded < ChartMath.WAN) {
       return rounded.toString();
     }
-    // 按万舍入后达到一亿时改用亿。
-    const wanTenths: number = Math.round(rounded * 10 / ChartMath.WAN);
-    if (wanTenths < ChartMath.YI * 10 / ChartMath.WAN) {
-      return ChartMath.tenthsText(wanTenths) + '万';
+    // 先按百分之一万取整，结果达到一亿时改用亿。
+    const wanHundredths: number = Math.round(rounded * 100 / ChartMath.WAN);
+    if (wanHundredths < ChartMath.YI * 100 / ChartMath.WAN) {
+      return ChartMath.hundredthsText(wanHundredths) + '万';
     }
-    return ChartMath.tenthsText(Math.round(rounded * 10 / ChartMath.YI)) + '亿';
+    return ChartMath.hundredthsText(Math.round(rounded * 100 / ChartMath.YI)) + '亿';
   }
 
   // 进度条只显示整数。分类有金额时至少画出一格，避免小于 1% 的占比消失。
@@ -89,10 +89,15 @@ export class ChartMath {
     return points;
   }
 
-  // 去掉末尾的 .0，如 15 写成 1.5，20 写成 2。
-  private static tenthsText(tenths: number): string {
-    const whole: number = Math.floor(tenths / 10);
-    const fraction: number = tenths - whole * 10;
-    return fraction === 0 ? whole.toString() : whole.toString() + '.' + fraction.toString();
+  // 省略末尾的零，保留十分位上的占位零，如 1.05。
+  private static hundredthsText(hundredths: number): string {
+    const whole: number = Math.floor(hundredths / 100);
+    const fraction: number = hundredths - whole * 100;
+    if (fraction === 0) {
+      return whole.toString();
+    }
+    const first: number = Math.floor(fraction / 10);
+    const second: number = fraction - first * 10;
+    return whole.toString() + '.' + first.toString() + (second === 0 ? '' : second.toString());
   }
 }
