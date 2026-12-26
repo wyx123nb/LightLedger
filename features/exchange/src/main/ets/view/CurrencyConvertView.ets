@@ -9,6 +9,7 @@ import {
   MoneyUtil,
   RouterUrls,
   StyleConstants,
+  TapGuard,
   TitleBar
 } from '@ohos/base';
 import { ExchangeConstants } from '../constants/ExchangeConstants';
@@ -144,6 +145,8 @@ export struct CurrencyConvertView {
     // 记账页用生成时间识别已经填过的结果。
     const result: ConvertResult = { cnyAmount: MoneyUtil.fenToText(fen), resultTime: Date.now() };
     try {
+      // 返回前标记，避免连点时误改记账分类。
+      TapGuard.mark();
       // 按返回键或标题栏箭头时不带回金额。
       this.getUIContext().getRouter().back({ url: RouterUrls.BILL_EDIT_PAGE, params: result });
     } catch (err) {

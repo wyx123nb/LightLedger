@@ -3,6 +3,7 @@ import billStatUtilTest from './BillStatUtil.test';
 import categoryModelTest from './CategoryModel.test';
 import dateUtilTest from './DateUtil.test';
 import moneyUtilTest from './MoneyUtil.test';
+import tapGuardTest from './TapGuard.test';
 
 export default function testsuite() {
   dateUtilTest();
@@ -10,4 +11,5 @@ export default function testsuite() {
   categoryModelTest();
   billStatUtilTest();
   billConstantsTest();
+  tapGuardTest();
 }

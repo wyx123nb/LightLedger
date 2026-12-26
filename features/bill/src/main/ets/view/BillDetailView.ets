@@ -17,6 +17,7 @@ import {
   MoneyUtil,
   RouterUrls,
   StyleConstants,
+  TapGuard,
   TitleBar
 } from '@ohos/base';
 import { ReceiptConstants } from '../constants/ReceiptConstants';
@@ -297,6 +298,10 @@ export struct BillDetailView {
             .fontColor(StyleConstants.COLOR_EXPENSE)
             .backgroundColor(StyleConstants.COLOR_BG)
             .onClick(() => {
+              // 忽略从编辑页保存按钮落到删除按钮的第二次点击。
+              if (TapGuard.isBlocked()) {
+                return;
+              }
               if (!this.deleting) {
                 this.deleteDialogController.open();
               }
@@ -312,6 +317,10 @@ export struct BillDetailView {
                 .id('detail_save_gallery_btn')
                 .height(48)
                 .onClick((event: ClickEvent, result: SaveButtonOnClickResult, error?: BusinessError<void>) => {
+                  // 防止连点编辑页的保存按钮时误存到图库。
+                  if (TapGuard.isBlocked()) {
+                    return;
+                  }
                   this.saveToGallery(result, error);
                 })
             }
